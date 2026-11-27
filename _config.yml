@@ -95,7 +95,7 @@ al_folio:
 # -----------------------------------------------------------------------------
 
 navbar_fixed: true
-footer_fixed: true
+footer_fixed: false # footer at the end of the page (true: dark bar always visible at the bottom)
 search_enabled: true
 socials_in_search: true
 posts_in_search: true
@@ -583,9 +583,9 @@ third_party_libraries:
     version: "5.5.0"
   google_fonts:
     url:
-      # Montserrat (titles) and Source Sans 3 (text), used in assets/css/main.scss.
+      # Source Serif 4 (name and titles) and IBM Plex Sans (text), used in assets/css/main.scss.
       # Theme default: "https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&display=swap"
-      fonts: "https://fonts.googleapis.com/css?family=Montserrat:300,400,500,600|Source+Sans+3:400,400i,600,600i|Material+Icons&display=swap"
+      fonts: "https://fonts.googleapis.com/css?family=IBM+Plex+Sans:400,400i,500,600|Source+Serif+4:400,500,600|Material+Icons&display=swap"
   highlightjs:
     integrity:
       css:

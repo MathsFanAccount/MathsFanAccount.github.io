@@ -1,8 +1,8 @@
 ---
 layout: page
 permalink: /talks/
-title: talks
-description: seminars, conferences and other talks, most recent first.
+title: Talks
+description: Seminars, conferences, posters and other talks, most recent first.
 nav: true
 nav_order: 3
 ---

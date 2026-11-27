@@ -1,6 +1,6 @@
 ---
 layout: about
-title: about
+title: About
 permalink: /
 # Contact line under the name: one <span class="contact-item"> per item, with a Font Awesome icon
 # (icon names: https://fontawesome.com/search?ic=free). The ">" lets the text contain ": ".

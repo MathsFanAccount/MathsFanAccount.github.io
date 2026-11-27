@@ -47,57 +47,70 @@
  ******************************************************************************/
 
 // Fonts, loaded in _config.yml (third_party_libraries > google_fonts):
-// Montserrat, as in the Forum MAPI3-SID slides, for the name, titles and small labels;
-// Source Sans 3 for the text. To go back to the theme's Roboto, delete this block
-// and restore the Google Fonts address in _config.yml.
-$title-font: "Montserrat", "Helvetica Neue", Arial, sans-serif;
-$text-font: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
+// Source Serif 4 for the name and the titles, IBM Plex Sans for everything else.
+// To try other fonts, change these two lines and the Google Fonts address in _config.yml.
+$title-font: "Source Serif 4", Georgia, "Times New Roman", serif;
+$text-font: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+
+// Slightly softer black for the text and a light footer that blends with the page,
+// in both colour modes (the theme's footer is a dark bar, inverted in dark mode).
+:root {
+  --global-text-color: #1d1d1f;
+  --global-footer-bg-color: var(--global-bg-color);
+  --global-footer-text-color: var(--global-text-color-light);
+  --global-footer-link-color: var(--global-text-color);
+}
+
+html[data-theme="dark"] {
+  --global-footer-bg-color: var(--global-bg-color);
+  --global-footer-text-color: var(--global-text-color-light);
+  --global-footer-link-color: var(--global-text-color);
+}
 
 body {
   font-family: $text-font;
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 400;
+  line-height: 1.6;
 }
 
 h1,
 h2,
 h3,
 h4,
-h5,
-h6,
-.navbar,
-.post-header .desc,
-.badge,
-.links .btn,
-footer,
-.news .table th {
+.post-title,
+.navbar-brand.title {
   font-family: $title-font;
 }
 
-// Name at the top of the home page and page titles: regular weight.
+// Name at the top of the home page, and page titles.
 .post-title {
-  font-weight: 400;
+  font-weight: 500;
+  letter-spacing: -0.005em;
 }
 
 // Contact line under the name (subtitle in _pages/about.md).
 .post-header .desc .contact-item {
   display: inline-block;
   margin-right: 1.5rem;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   color: var(--global-text-color-light);
 
   i {
     color: var(--global-theme-color);
-    margin-right: 0.4rem;
+    margin-right: 0.45rem;
   }
 }
 
-// Section titles of the home page (News, Publications, Talks).
+// Section titles of the home page (News, Publications, Talks): the rule sits
+// right under the letters.
 .section-title {
-  font-size: 1.5rem;
-  font-weight: 500;
-  margin-top: 2.5rem;
-  padding-bottom: 0.4rem;
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 1.15;
+  margin-top: 2.6rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.15rem;
   border-bottom: 1px solid var(--global-divider-color);
 }
 
@@ -113,33 +126,111 @@ footer,
 
   th {
     font-weight: 500;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     color: var(--global-text-color-light);
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
 }
 
-// Publications and talks: lighter date line, smaller buttons, badges in Montserrat,
-// and a wider text column (the theme leaves the last sixth of the width empty).
+// Publications and talks.
 .publications ol.bibliography li {
+  margin-bottom: 1.5rem;
+  line-height: 1.55;
+
+  .title {
+    margin-bottom: 0.2rem;
+  }
+
+  .author,
+  .periodical {
+    margin-bottom: 0.12rem;
+  }
+
   .periodical {
     color: var(--global-text-color-light);
   }
 
-  .links a.btn {
-    font-size: 0.75rem;
+  // Underlines close to the letters (the theme draws them as borders, far below the text).
+  .author a {
+    border-bottom: 0;
+    text-decoration: underline dashed;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    text-decoration-color: color-mix(in srgb, var(--global-theme-color) 65%, transparent);
+
+    &:hover {
+      border-bottom: 0;
+      text-decoration: underline solid;
+      text-decoration-thickness: 1px;
+    }
+  }
+
+  .author > em {
+    border-bottom: 0;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+
+  // Badges: light tint of the theme colour, small capitals.
+  .abbr abbr.badge {
+    background-color: color-mix(in srgb, var(--global-theme-color) 11%, transparent);
+    color: var(--global-theme-color) !important;
+    border: 1px solid color-mix(in srgb, var(--global-theme-color) 35%, transparent);
+    border-radius: 4px;
+    padding: 0.42em 0.5em 0.36em;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    line-height: 1.2;
+    text-transform: uppercase;
+  }
+
+  // Buttons (Slides, Poster, Event, PDF...): theme colour, filled on hover.
+  .links {
+    margin-top: 0.45rem;
+
+    a.btn {
+      color: var(--global-theme-color);
+      background-color: transparent;
+      border: 1px solid color-mix(in srgb, var(--global-theme-color) 45%, transparent);
+      border-radius: 4px;
+      padding: 0.22rem 0.7rem;
+      margin-right: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
+
+      &:hover {
+        color: var(--global-hover-text-color);
+        background-color: var(--global-theme-color);
+        border-color: var(--global-theme-color);
+      }
+    }
   }
 }
 
-.badge {
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
+// Wider text column for publications and talks (the theme leaves the last sixth empty).
 @media (min-width: 576px) {
   .publications ol.bibliography .col-sm-8 {
     flex: 0 0 83.333333%;
     max-width: 83.333333%;
+  }
+}
+
+// Footer, now at the end of the page (footer_fixed: false in _config.yml).
+footer.sticky-bottom {
+  padding-top: 1.6rem;
+  padding-bottom: 1.6rem;
+  font-size: 0.8rem;
+  color: var(--global-footer-text-color);
+
+  a {
+    color: var(--global-footer-link-color);
   }
 }
 

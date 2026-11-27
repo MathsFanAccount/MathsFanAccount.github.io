@@ -1,9 +1,9 @@
 ---
 layout: page
 permalink: /teaching/
-title: teaching
+title: Teaching
 nav: true
-nav_order: 4
+nav_order: 5
 ---
 
 <!-- À COMPLÉTER : tes enseignements (cours, TD, TP), le jour où il y en aura. Remplace la phrase ci-dessous. -->
