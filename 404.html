@@ -10,6 +10,8 @@
         "description": "Looks like there has been a mistake. Nothing exists here.",
         "headline": "Page not found",
         
+        "sameAs": ["https://github.com/MathsFanAccount"],
+        
         "name": "Iyad Zekhnini",
         "@context": "https://schema.org"
     }
@@ -64,10 +66,24 @@ ninja.data = [{
           section: "News",},{id: "news-i-started-my-phd-at-imt-toulouse-and-ljk-grenoble-supervised-by-franck-iutzeler-jérôme-malick-and-quoc-tung-le",
           title: 'I started my PhD at IMT (Toulouse) and LJK (Grenoble), supervised by Franck...',
           description: "",
-          section: "News",},{id: "news-i-gave-a-talk-at-the-forum-mapi3-sid-université-de-toulouse-à-la-poursuite-du-minimum-perdu-risques-empiriques-et-paysages-non-convexes-in-french",
-          title: 'I gave a talk at the Forum MAPI3-SID (Université de Toulouse): À la...',
+          section: "News",},{id: "news-i-gave-a-talk-at-the-forum-mapi3-sid-at-université-de-toulouse-as-a-mapi3-and-sid-alumni",
+          title: 'I gave a talk at the Forum MAPI3-SID at Université de Toulouse, as...',
           description: "",
           section: "News",},{
+        id: 'social-email',
+        title: 'email',
+        section: 'Socials',
+        handler: () => {
+          window.open("mailto:%66%69%72%73%74%6E%61%6D%65.%6C%61%73%74%6E%61%6D%65@%6D%61%74%68.%75%6E%69%76-%74%6F%75%6C%6F%75%73%65.%66%72", "_blank");
+        },
+      },{
+        id: 'social-github',
+        title: 'GitHub',
+        section: 'Socials',
+        handler: () => {
+          window.open("https://github.com/MathsFanAccount", "_blank");
+        },
+      },{
       id: 'light-theme',
       title: 'Change theme to light',
       description: 'Change the theme of the site to Light',
