@@ -2,7 +2,9 @@
 layout: about
 title: about
 permalink: /
-subtitle: contact: firstname.lastname@math.univ-toulouse.fr <br> Office 1R1 - 202 at Institut de Mathématiques de Toulouse
+subtitle: > # the ">" lets the text below contain ": " (a value written on this line cannot)
+  contact: firstname.lastname@math.univ-toulouse.fr <br>
+  Office 1R1 - 202 at Institut de Mathématiques de Toulouse
 
 profile:
   align: right
