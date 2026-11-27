@@ -13,10 +13,10 @@ profile:
   # puis enlève le « # » au début de la ligne « image » ci-dessous.
   # image: photo.jpg
   image_circular: false # crops the image to make it circular
-  more_info: >
-    <p>Institut de Mathématiques de Toulouse</p>
-    <p>Université de Toulouse</p>
-    <p>Laboratoire Jean Kuntzmann, Grenoble</p>
+  # Facultatif : texte affiché sous la photo (bureau, adresse). Enlève les « # » des lignes ci-dessous pour l'afficher.
+  # more_info: >
+  #   <p>Bureau XXX, bâtiment 1R3</p>
+  #   <p>Institut de Mathématiques de Toulouse</p>
 
 selected_papers: false # the publication list is written in the text below, before the talks
 social: true # includes social icons at the bottom of the page (see _data/socials.yml)
