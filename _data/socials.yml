@@ -1,14 +1,24 @@
-# this file contains the social media links and usernames of the author
-# the socials will be displayed in the order they are defined here
-# for more information, please refer to the documentation of jekyll-socials plugin: https://github.com/george-gca/jekyll-socials
-cv_pdf: /assets/pdf/example_pdf.pdf # path to your CV PDF file
-email: you@example.com # your email address
-inspirehep_id: 1010907 # Inspire HEP author ID
-rss_icon: true # comment this line to hide the RSS icon
-scholar_userid: qc6CJjYAAAAJ # your Google Scholar ID
-# wechat_qr: # filename of your wechat qr-code saved as an image (e.g., wechat-qr.png if saved to assets/img/wechat-qr.png)
-# whatsapp_number: # your WhatsApp number (full phone number in international format. Omit any zeroes, brackets, or dashes when adding the phone number in international format.)
-custom_social: # can be any name here other than the ones already defined in the jekyll-socials plugin
-  logo: https://www.alberteinstein.com/wp-content/uploads/2024/03/cropped-favicon-192x192.png # can be png, svg, jpg
-  title: Custom Social
-  url: https://www.alberteinstein.com/
+# Links shown as icons at the bottom of the home page, in the order of this file.
+# Documentation: https://github.com/george-gca/jekyll-socials
+# A line that starts with "#" is ignored. To show a link: fill in the value, then remove the "# " at the start of the line.
+
+# À COMPLÉTER : adresse e-mail (par ex. ton adresse universitaire)
+# email: prenom.nom@example.org
+
+# À COMPLÉTER : identifiant ORCID (format 0000-0000-0000-0000)
+# orcid_id: 0000-0000-0000-0000
+
+# À COMPLÉTER : identifiant Google Scholar (la suite de caractères après « user= » dans l'adresse de ton profil)
+# scholar_userid: XXXXXXXXXXXX
+
+# À COMPLÉTER : identifiant arXiv, quand ta page d'auteur existera
+# arxiv_id: XXXXXXXX
+
+# À COMPLÉTER : identifiant HAL (idHAL)
+# hal_id: XXXXXXXX
+
+# À COMPLÉTER : nom d'utilisateur LinkedIn (la fin de l'adresse linkedin.com/in/...)
+# linkedin_username: XXXXXXXX
+
+# À COMPLÉTER : compte GitHub, seulement si tu veux l'afficher
+# github_username: MathsFanAccount

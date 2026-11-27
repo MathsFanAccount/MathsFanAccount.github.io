@@ -2,33 +2,56 @@
 layout: about
 title: about
 permalink: /
-subtitle: <a href='#'>Affiliations</a>. Address. Contacts. Motto. Etc.
+subtitle: >
+  PhD student in mathematics,
+  <a href="https://www.math.univ-toulouse.fr/en/">IMT</a> (Toulouse) &amp;
+  <a href="https://www-ljk.imag.fr/">LJK</a> (Grenoble)
 
 profile:
   align: right
-  image: prof_pic.jpg
+  # À COMPLÉTER : ta photo. Copie-la dans assets/img/ sous un nom comme photo.jpg,
+  # puis enlève le « # » au début de la ligne « image » ci-dessous.
+  # image: photo.jpg
   image_circular: false # crops the image to make it circular
   more_info: >
-    <p>555 your office number</p>
-    <p>123 your address street</p>
-    <p>Your City, State 12345</p>
+    <p>Institut de Mathématiques de Toulouse</p>
+    <p>Université de Toulouse</p>
+    <p>Laboratoire Jean Kuntzmann, Grenoble</p>
 
-selected_papers: true # includes a list of papers marked as "selected={true}"
-social: true # includes social icons at the bottom of the page
+selected_papers: false # the publication list is written in the text below, before the talks
+social: true # includes social icons at the bottom of the page (see _data/socials.yml)
 
 announcements:
-  enabled: true # includes a list of news items
-  scrollable: true # adds a vertical scroll bar if there are more than 3 news items
-  limit: 5 # leave blank to include all the news in the `_news` folder
+  enabled: false # no news section
 
 latest_posts:
-  enabled: true
-  scrollable: true # adds a vertical scroll bar if there are more than 3 new posts items
-  limit: 3 # leave blank to include all the blog posts
+  enabled: false # no blog
 ---
 
-Write your biography here. Tell the world about yourself. Link to your favorite [subreddit](https://www.reddit.com). You can put a picture in, too. The code is already in, just name your picture `prof_pic.jpg` and put it in the `img/` folder.
+I am a PhD student in mathematics at the [Institut de Mathématiques de Toulouse](https://www.math.univ-toulouse.fr/en/) (IMT) and the [Laboratoire Jean Kuntzmann](https://www-ljk.imag.fr/) (LJK) in Grenoble. My PhD started in April 2026. It is supervised by [Franck Iutzeler](https://www.iutzeler.org/) (IMT), [Jérôme Malick](https://membres-ljk.imag.fr/Jerome.Malick/) (LJK) and [Quoc-Tung Le](https://tung-qle.github.io/) (LJK).
 
-Put your address / P.O. box / other info right below your picture. You can also disable any of these elements by editing `profile` property of the YAML header of your `_pages/about.md`. Edit `_bibliography/papers.bib` and Jekyll will render your [publications page](/al-folio/publications/) automatically.
+My research is theoretical. I study the concentration of the minimizers of nonconvex empirical risks in the non-asymptotic regime, and the asymptotic behaviour of stochastic gradient descent (SGD).
 
-Link to your social media connections, too. This theme is set up to use [Font Awesome icons](https://fontawesome.com/) and [Academicons](https://jpswalsh.github.io/academicons/), like the ones below. Add your Facebook, Twitter, LinkedIn, Google Scholar, or just disable all of them.
+<!-- À COMPLÉTER : résumé de recherche plus détaillé (facultatif), en anglais, à écrire à la place de ce commentaire. -->
+
+Before my PhD, I studied at Université de Toulouse (Licence SID, then Master MAPI3), did two research internships at IMT, and worked there for three months as a research engineer.
+
+<h2>
+  <a href="{{ '/publications/' | relative_url }}" style="color: inherit">publications</a>
+</h2>
+
+<div class="publications">
+
+{% bibliography --group_by none --query @*[selected=true]* %}
+
+</div>
+
+<h2>talks</h2>
+
+- **À la poursuite du minimum perdu... Risques empiriques et paysages non convexes** (in French).
+  Forum MAPI3-SID, Université de Toulouse, November 19, 2026.
+  <!-- À COMPLÉTER : lien vers les slides. Quand le dépôt des slides sera en ligne, remplace ce commentaire par : [Slides](https://mathsfanaccount.github.io/forum-mapi3-sid/) -->
+- **How to handle non-convex optimization problems to obtain concentration guarantees?**
+  [PhD students' seminar of the SO team](https://indico.math.cnrs.fr/event/14459/) (Statistics and Optimization), IMT, Toulouse, December 9, 2025.
+- **Upcoming:** GHOST seminar, LJK / IMAG, Grenoble.
+  <!-- À COMPLÉTER : titre et date de l'exposé au séminaire GHOST, puis enlève « Upcoming: » une fois l'exposé passé. -->
