@@ -2,10 +2,7 @@
 layout: about
 title: about
 permalink: /
-subtitle: >
-  PhD student in mathematics,
-  <a href="https://www.math.univ-toulouse.fr/en/">IMT</a> (Toulouse) &amp;
-  <a href="https://www-ljk.imag.fr/">LJK</a> (Grenoble)
+subtitle: contact: firstname.lastname@math.univ-toulouse.fr <br> Office 1R1 - 202 at Institut de Mathématiques de Toulouse
 
 profile:
   align: right
@@ -32,22 +29,24 @@ latest_posts:
   enabled: false # no blog
 ---
 
-I am a PhD student in mathematics at the [Institut de Mathématiques de Toulouse](https://www.math.univ-toulouse.fr/en/) (IMT) and the [Laboratoire Jean Kuntzmann](https://www-ljk.imag.fr/) (LJK) in Grenoble. My PhD started in April 2026. It is supervised by [Franck Iutzeler](https://www.iutzeler.org/) (IMT), [Jérôme Malick](https://membres-ljk.imag.fr/Jerome.Malick/) (LJK) and [Quoc-Tung Le](https://tung-qle.github.io/) (LJK).
+I am a PhD student in applied mathematics at the [Institut de Mathématiques de Toulouse](https://www.math.univ-toulouse.fr/en/) (IMT) in Toulouse and the [Laboratoire Jean Kuntzmann](https://www-ljk.imag.fr/) (LJK) in Grenoble. My PhD started in April 2026 and I am supervised by [Franck Iutzeler](https://www.iutzeler.org/) (IMT), [Jérôme Malick](https://membres-ljk.imag.fr/Jerome.Malick/) (LJK) and [Quoc-Tung Le](https://tung-qle.github.io/) (LJK).
 
-My research is theoretical. I study the concentration of the minimizers of nonconvex empirical risks in the non-asymptotic regime, and the asymptotic behaviour of stochastic gradient descent (SGD).
+I am a member of the [Statistics & Optimization](https://www.math.univ-toulouse.fr/fr/recherche/teams/statistiques-et-optimisation/) team at Toulouse, [DAO](https://dao-ljk.imag.fr/) at Grenoble.
+
+I study the concentration of the minimizers of nonconvex empirical risks in the non-asymptotic regime, and the asymptotic behaviour of stochastic gradient descent (SGD).
 
 <!-- À COMPLÉTER : résumé de recherche plus détaillé (facultatif), en anglais, à écrire à la place de ce commentaire. -->
 
 Before my PhD, I studied at Université de Toulouse (Licence SID, then Master MAPI3), did two research internships at IMT, and worked there for three months as a research engineer.
 
 <h2>
-  <a href="{{ '/news/' | relative_url }}" style="color: inherit">news</a>
+  <a href="{{ '/news/' | relative_url }}" style="color: inherit">News</a>
 </h2>
 
 {% include news.liquid limit=true %}
 
 <h2>
-  <a href="{{ '/publications/' | relative_url }}" style="color: inherit">publications</a>
+  <a href="{{ '/publications/' | relative_url }}" style="color: inherit">Publications</a>
 </h2>
 
 <div class="publications">
@@ -57,7 +56,7 @@ Before my PhD, I studied at Université de Toulouse (Licence SID, then Master MA
 </div>
 
 <h2>
-  <a href="{{ '/talks/' | relative_url }}" style="color: inherit">talks</a>
+  <a href="{{ '/talks/' | relative_url }}" style="color: inherit">Talks</a>
 </h2>
 
 {% include talks.liquid %}
