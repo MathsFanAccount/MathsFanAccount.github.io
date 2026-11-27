@@ -121,15 +121,34 @@ h4,
 
 // News list. The theme's table style keeps Bootstrap's dark text colour (#212529)
 // in dark mode, which makes the list unreadable there (the al-folio demo has the same bug).
+// Dates on the left edge of the text column, on the same baseline as the first line of the news.
 .news .table {
   color: var(--global-text-color);
 
+  th,
+  td {
+    vertical-align: baseline;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
+
   th {
+    padding-left: 0;
+    padding-right: 1.2rem;
     font-weight: 500;
-    font-size: 0.82rem;
+    font-size: 0.95rem;
     color: var(--global-text-color-light);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
+  }
+}
+
+// Search button of the menu: only the magnifying glass (the theme also writes "ctrl k").
+#search-toggle .nav-link {
+  font-size: 0;
+
+  i {
+    font-size: 1rem;
   }
 }
 

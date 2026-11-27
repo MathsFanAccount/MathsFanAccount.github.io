@@ -39,6 +39,10 @@ I am a member of the [Statistics & Optimization](https://www.math.univ-toulouse.
 
 I study the concentration of the minimizers of nonconvex empirical risks in the non-asymptotic regime, and the asymptotic behaviour of stochastic gradient descent (SGD).
 
+<h2 class="section-title">Research</h2>
+
+{% include research.liquid %}
+
 <h2 class="section-title">
   <a href="{{ '/news/' | relative_url }}" style="color: inherit">News</a>
 </h2>
