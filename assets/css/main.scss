@@ -46,8 +46,113 @@
  * Local additions (not in the gem)
  ******************************************************************************/
 
-// The theme's table style keeps Bootstrap's dark text colour (#212529) in dark mode,
-// which makes the news list unreadable there (the al-folio demo has the same bug).
+// Fonts, loaded in _config.yml (third_party_libraries > google_fonts):
+// Montserrat, as in the Forum MAPI3-SID slides, for the name, titles and small labels;
+// Source Sans 3 for the text. To go back to the theme's Roboto, delete this block
+// and restore the Google Fonts address in _config.yml.
+$title-font: "Montserrat", "Helvetica Neue", Arial, sans-serif;
+$text-font: "Source Sans 3", "Helvetica Neue", Arial, sans-serif;
+
+body {
+  font-family: $text-font;
+  font-size: 1.0625rem;
+  font-weight: 400;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.navbar,
+.post-header .desc,
+.badge,
+.links .btn,
+footer,
+.news .table th {
+  font-family: $title-font;
+}
+
+// Name at the top of the home page and page titles: regular weight.
+.post-title {
+  font-weight: 400;
+}
+
+// Contact line under the name (subtitle in _pages/about.md).
+.post-header .desc .contact-item {
+  display: inline-block;
+  margin-right: 1.5rem;
+  font-size: 0.95rem;
+  color: var(--global-text-color-light);
+
+  i {
+    color: var(--global-theme-color);
+    margin-right: 0.4rem;
+  }
+}
+
+// Section titles of the home page (News, Publications, Talks).
+.section-title {
+  font-size: 1.5rem;
+  font-weight: 500;
+  margin-top: 2.5rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--global-divider-color);
+}
+
+.section-title + .news,
+.section-title + .publications {
+  margin-top: 1rem;
+}
+
+// News list. The theme's table style keeps Bootstrap's dark text colour (#212529)
+// in dark mode, which makes the list unreadable there (the al-folio demo has the same bug).
 .news .table {
   color: var(--global-text-color);
+
+  th {
+    font-weight: 500;
+    font-size: 0.85rem;
+    color: var(--global-text-color-light);
+    white-space: nowrap;
+  }
+}
+
+// Publications and talks: lighter date line, smaller buttons, badges in Montserrat,
+// and a wider text column (the theme leaves the last sixth of the width empty).
+.publications ol.bibliography li {
+  .periodical {
+    color: var(--global-text-color-light);
+  }
+
+  .links a.btn {
+    font-size: 0.75rem;
+  }
+}
+
+.badge {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+@media (min-width: 576px) {
+  .publications ol.bibliography .col-sm-8 {
+    flex: 0 0 83.333333%;
+    max-width: 83.333333%;
+  }
+}
+
+// Phones: one contact item per line (so the e-mail address is not cut), and badges
+// as small labels above the title instead of bars across the whole screen.
+// (max-width is used because the theme forces width: 100% with !important.)
+@media (max-width: 575.98px) {
+  .post-header .desc .contact-item {
+    display: block;
+    font-size: 0.85rem;
+  }
+
+  .publications ol.bibliography li .abbr abbr.badge {
+    max-width: max-content;
+  }
 }

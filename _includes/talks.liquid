@@ -7,6 +7,7 @@
   The "event" and "note" fields are Markdown: [some text](https://...) becomes a link.
 {%- endcomment -%}
 {%- assign by_year = include.by_year -%}
+{%- assign file_buttons = 'slides,poster' | split: ',' -%}
 {%- if by_year -%}
   {%- assign groups = site.data.talks | group_by: 'year' -%}
 {%- else -%}
@@ -38,11 +39,25 @@
                   . {{ note }}
                 {%- endif -%}
               </div>
-              {%- if talk.slides or talk.url %}
+              {%- if talk.slides or talk.poster or talk.url %}
                 <div class="links">
-                  {% if talk.slides -%}
-                    <a href="{{ talk.slides }}" class="btn btn-sm z-depth-0" role="button">Slides</a>
-                  {%- endif %}
+                  {%- comment -%}
+                    "slides" and "poster": a full address (https://...) is used as it is;
+                    a bare file name (poster.pdf) is looked for in assets/pdf/.
+                  {%- endcomment -%}
+                  {%- for kind in file_buttons -%}
+                    {%- assign value = talk[kind] -%}
+                    {%- if value -%}
+                      {%- if value contains '://' -%}
+                        {%- assign href = value -%}
+                      {%- elsif value contains '/' -%}
+                        {%- assign href = value | relative_url -%}
+                      {%- else -%}
+                        {%- assign href = value | prepend: '/assets/pdf/' | relative_url -%}
+                      {%- endif %}
+                    <a href="{{ href }}" class="btn btn-sm z-depth-0" role="button" target="_blank" rel="noopener">{{ kind | capitalize }}</a>
+                    {% endif -%}
+                  {%- endfor %}
                   {% if talk.url -%}
                     <a href="{{ talk.url }}" class="btn btn-sm z-depth-0" role="button">Event</a>
                   {%- endif %}

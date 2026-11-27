@@ -2,7 +2,7 @@
 # Site settings
 # -----------------------------------------------------------------------------
 
-title: blank # the website title (if blank, full name will be used instead)
+title: Iyad Zekhnini # the website title; with "blank", the theme writes the full name with a bold first name
 first_name: Iyad
 middle_name:
 last_name: Zekhnini
@@ -583,7 +583,9 @@ third_party_libraries:
     version: "5.5.0"
   google_fonts:
     url:
-      fonts: "https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&display=swap"
+      # Montserrat (titles) and Source Sans 3 (text), used in assets/css/main.scss.
+      # Theme default: "https://fonts.googleapis.com/css?family=Roboto:300,400,500,700|Roboto+Slab:100,300,400,500,700|Material+Icons&display=swap"
+      fonts: "https://fonts.googleapis.com/css?family=Montserrat:300,400,500,600|Source+Sans+3:400,400i,600,600i|Material+Icons&display=swap"
   highlightjs:
     integrity:
       css:

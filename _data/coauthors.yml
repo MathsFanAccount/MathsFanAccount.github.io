@@ -1,9 +1,6 @@
 # Co-authors: their names are turned into links in the publication list.
 # Key = last name in lower case, without accents.
 
-"iutzeler":
-  - firstname: ["Franck", "F."]
-    url: https://www.iutzeler.org/
 "escande":
   - firstname: ["Paul", "P."]
     url: https://pescande.perso.math.cnrs.fr/

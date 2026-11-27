@@ -3,7 +3,7 @@
 # A line that starts with "#" is ignored. To show a link: fill in the value, then remove the "# " at the start of the line.
 
 # À COMPLÉTER : adresse e-mail (par ex. ton adresse universitaire)
-email: firstname.lastname@math.univ-toulouse.fr
+# email: firstname.lastname@math.univ-toulouse.fr
 
 # À COMPLÉTER : identifiant ORCID (format 0000-0000-0000-0000)
 # orcid_id: 0000-0000-0000-0000

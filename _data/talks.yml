@@ -13,6 +13,9 @@
 #   badge:  short label on the left: Seminar, Conference, Workshop, Forum, Upcoming...
 #   note:   optional extra sentence, e.g. In French. (links work as in "event")
 #   slides: optional link to the slides (adds a "Slides" button)
+#   poster: optional link to the poster (adds a "Poster" button)
+#           For "slides" and "poster", either a full address (https://...),
+#           or just the name of a PDF file copied into assets/pdf/, e.g. poster: wmathsia-2026.pdf
 #   url:    optional link to the event page, shown as an "Event" button instead
 # A line that starts with "#" is ignored.
 
@@ -23,11 +26,18 @@
   badge: Upcoming
 
 - title: "À la poursuite du minimum perdu... Risques empiriques et paysages non convexes"
-  event: "[Forum MAPI3-SID](https://www.utoulouse.fr/collaborer-s-associer/mathematiques-appliquees-de-la-theorie-a-lindustrie-conferences-et-rencontres-2) - MRV, Université de Toulouse"
+  event: "[Forum MAPI3-SID](https://www.utoulouse.fr/collaborer-s-associer/mathematiques-appliquees-de-la-theorie-a-lindustrie-conferences-et-rencontres-2) - MRV, Toulouse"
   date: November 19, 2026
   year: 2026
   badge: Talk
   slides: https://mathsfanaccount.github.io/forum-mapi3-sid/
+
+- title: "On the Concentration of the Minimizers of Empirical Risks"
+  event: "[Workshop wmathsia](https://wmathsia2026.sciencesconf.org/) - IMB, Bordeaux"
+  date: November 4, 2026
+  year: 2026
+  badge: Poster
+  poster: https://mathsfanaccount.github.io/forum-mapi3-sid/
 
 - title: "How to handle non-convex optimization problems to obtain concentration guarantees?"
   event: "[PhD students' seminar of the S&O team](https://indico.math.cnrs.fr/event/14459/) - IMT, Toulouse"
