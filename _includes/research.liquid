@@ -23,7 +23,7 @@
 </style>
 <div id="lx" class="lx">
   <div class="lx-intro">
-    <p><strong>Main question:</strong> how does the geometry of an empirical risk \(J_n\) mimic that of the population risk \(J\)?</p>
+    <p><strong>Main question:</strong> how does the geometry of an empirical risk \(R_n\) mimic that of the population risk \(R\)?</p>
     <p>My research focuses on the behaviour of empirical risks in nonconvex optimization: characterizing their geometry relative to that of the population risk, and deriving properties of the empirical risks from those of the population risk.</p>
   </div>
   <div class="lx-modes" role="tablist" aria-label="Illustration">
@@ -38,7 +38,7 @@
   </div>
   <div class="lx-row">
     <select id="lx-field" data-modes="conc sgd" aria-label="Population risk">
-      <option value="circle">Circle of minimizers</option>
+      <option value="circle">Circle and a point</option>
       <option value="wells">Three wells</option>
       <option value="field">Random field</option>
     </select>
@@ -52,7 +52,7 @@
       <option value="nnr">Neural network: random plane</option>
     </select>
     <label class="lx-ctl" data-modes="conc sgd">Sample size
-      <input type="range" id="lx-n" min="0" max="8" step="1" value="2" aria-label="Sample size">
+      <input type="range" id="lx-n" min="0" max="11" step="1" value="2" aria-label="Sample size">
       <span class="lx-val" id="lx-nv">n = 50</span></label>
     <button type="button" class="lx-btn" id="lx-play" data-modes="conc">Play</button>
     <button type="button" class="lx-btn" id="lx-run" data-modes="sgd" hidden>Run again</button>
