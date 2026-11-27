@@ -18,11 +18,15 @@ profile:
   #   <p>Bureau XXX, bâtiment 1R3</p>
   #   <p>Institut de Mathématiques de Toulouse</p>
 
-selected_papers: false # the publication list is written in the text below, before the talks
+selected_papers: false # the publication list is written in the text below
 social: true # includes social icons at the bottom of the page (see _data/socials.yml)
 
+# The news are written in the text below, right after the presentation; the theme's
+# own news block (at the bottom of the page) therefore stays off.
 announcements:
-  enabled: false # no news section
+  enabled: false
+  scrollable: true # adds a vertical scroll bar if there are more than 3 news items
+  limit: 5 # number of news items shown here (all of them are on the /news/ page)
 
 latest_posts:
   enabled: false # no blog
@@ -37,6 +41,12 @@ My research is theoretical. I study the concentration of the minimizers of nonco
 Before my PhD, I studied at Université de Toulouse (Licence SID, then Master MAPI3), did two research internships at IMT, and worked there for three months as a research engineer.
 
 <h2>
+  <a href="{{ '/news/' | relative_url }}" style="color: inherit">news</a>
+</h2>
+
+{% include news.liquid limit=true %}
+
+<h2>
   <a href="{{ '/publications/' | relative_url }}" style="color: inherit">publications</a>
 </h2>
 
@@ -46,12 +56,8 @@ Before my PhD, I studied at Université de Toulouse (Licence SID, then Master MA
 
 </div>
 
-<h2>talks</h2>
+<h2>
+  <a href="{{ '/talks/' | relative_url }}" style="color: inherit">talks</a>
+</h2>
 
-- **À la poursuite du minimum perdu... Risques empiriques et paysages non convexes** (in French).
-  Forum MAPI3-SID, Université de Toulouse, November 19, 2026.
-  <!-- À COMPLÉTER : lien vers les slides. Quand le dépôt des slides sera en ligne, remplace ce commentaire par : [Slides](https://mathsfanaccount.github.io/forum-mapi3-sid/) -->
-- **How to handle non-convex optimization problems to obtain concentration guarantees?**
-  [PhD students' seminar of the SO team](https://indico.math.cnrs.fr/event/14459/) (Statistics and Optimization), IMT, Toulouse, December 9, 2025.
-- **Upcoming:** GHOST seminar, LJK / IMAG, Grenoble.
-  <!-- À COMPLÉTER : titre et date de l'exposé au séminaire GHOST, puis enlève « Upcoming: » une fois l'exposé passé. -->
+{% include talks.liquid %}

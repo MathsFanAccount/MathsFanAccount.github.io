@@ -5,9 +5,11 @@
 
 // Local copy of assets/css/main.scss from the al_folio_core gem (unchanged since
 // February 2026, so identical in v1.0.15), kept here for one reason: the theme colour.
-// $purple-color drives the links, the active menu item, hovers and the code
-// background in light mode. The dark mode keeps the theme's cyan (#2698ba), because
-// #800080 is not readable on the dark background.
+// In the gem, the light theme colour is called $purple-color and the dark one $cyan-color;
+// they colour the links, the active menu item, hovers, badges and buttons.
+//   light mode: #004d95 (dark blue, contrast 8.4:1 on white)
+//   dark mode:  #5fa8e8 (same hue, lighter, contrast 6.7:1 on the dark background;
+//               #004d95 itself would be unreadable there)
 
 /* Built-in Sass modules you’ll likely use across partials */
 @use "sass:math";
@@ -17,7 +19,8 @@
    Make sure `_sass/_variables.scss` declares `$max-content-width: 72rem !default;` */
 @use "variables" with (
   $max-content-width: {{ site.max_width | default:  "930px" }},
-  $purple-color: #800080
+  $purple-color: #004d95,
+  $cyan-color: #5fa8e8
 );
 
 /* Your project partials — convert these files to `@use "variables";`
@@ -38,3 +41,13 @@
 @use "tabs";
 @use "teachings";
 @use "typograms";
+
+/*******************************************************************************
+ * Local additions (not in the gem)
+ ******************************************************************************/
+
+// The theme's table style keeps Bootstrap's dark text colour (#212529) in dark mode,
+// which makes the news list unreadable there (the al-folio demo has the same bug).
+.news .table {
+  color: var(--global-text-color);
+}
