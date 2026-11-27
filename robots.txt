@@ -1,0 +1,4 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://mathsfanaccount.github.io/sitemap.xml
