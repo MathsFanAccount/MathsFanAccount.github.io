@@ -20,10 +20,10 @@
 # A line that starts with "#" is ignored.
 
 - title: "How to handle non-convex optimization problems to obtain concentration guarantees?"
-  event: GHOST seminar - IMAG, Grenoble
+  event: "[GHOST seminar](https://ghost-team.gitlabpages.inria.fr/) - IMAG, Grenoble"
   date: December 3, 2026
   year: 2026
-  badge: Upcoming
+  badge: Seminar
 
 - title: "À la poursuite du minimum perdu... Risques empiriques et paysages non convexes"
   event: "[Forum MAPI3-SID](https://www.utoulouse.fr/collaborer-s-associer/mathematiques-appliquees-de-la-theorie-a-lindustrie-conferences-et-rencontres-2) - MRV, Toulouse"

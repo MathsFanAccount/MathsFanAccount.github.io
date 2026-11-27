@@ -6,7 +6,7 @@ permalink: /
 # (icon names: https://fontawesome.com/search?ic=free). The ">" lets the text contain ": ".
 subtitle: >
   <span class="contact-item"><i class="fa-solid fa-envelope" aria-hidden="true"></i>firstname.lastname@math.univ-toulouse.fr</span>
-  <span class="contact-item"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>Office 1R1 - 202, Institut de Mathématiques de Toulouse</span>
+  <span class="contact-item"><i class="fa-solid fa-location-dot" aria-hidden="true"></i>Office 1R1 - 202 at Institut de Mathématiques de Toulouse</span>
 
 profile:
   align: right
@@ -35,7 +35,7 @@ latest_posts:
 
 I am a PhD student in applied mathematics at the [Institut de Mathématiques de Toulouse](https://www.math.univ-toulouse.fr/en/) (IMT) in Toulouse and the [Laboratoire Jean Kuntzmann](https://www-ljk.imag.fr/) (LJK) in Grenoble. I am supervised by [Franck Iutzeler](https://www.iutzeler.org/) (IMT), [Jérôme Malick](https://membres-ljk.imag.fr/Jerome.Malick/) (LJK) and [Quoc-Tung Le](https://tung-qle.github.io/) (UGA).
 
-I am a member of [DAO](https://dao-ljk.imag.fr/) at Grenoble, and the [Statistics & Optimization](https://www.math.univ-toulouse.fr/fr/recherche/teams/statistiques-et-optimisation/) team at Toulouse, where [Auriane Gabaut](https://agabaut.pages.math.cnrs.fr/auriane-gabaut/) and I organize PhD students' seminar of the S&O team.
+I am a member of the [Statistics & Optimization](https://www.math.univ-toulouse.fr/fr/recherche/teams/statistiques-et-optimisation/) (S&O) team at Toulouse and [DAO](https://dao-ljk.imag.fr/) at Grenoble.
 
 I study the concentration of the minimizers of nonconvex empirical risks in the non-asymptotic regime, and the asymptotic behaviour of stochastic gradient descent (SGD).
 
