@@ -4,8 +4,6 @@
 "iutzeler":
   - firstname: ["Franck", "F."]
     url: https://www.iutzeler.org/
-
-# À COMPLÉTER : page web de P. Escande. Enlève les « # » des trois lignes ci-dessous et mets l'adresse.
-# "escande":
-#   - firstname: ["P."]
-#     url: https://...
+"escande":
+  - firstname: ["Paul", "P."]
+    url: https://pescande.perso.math.cnrs.fr/

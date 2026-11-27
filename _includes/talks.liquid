@@ -4,6 +4,7 @@
   Talks page: include talks.liquid by_year=true (grouped by year, like the publications)
   The markup reuses the classes of the publication list, so talks get the same look
   (badge on the left, bold title, buttons).
+  The "event" and "note" fields are Markdown: [some text](https://...) becomes a link.
 {%- endcomment -%}
 {%- assign by_year = include.by_year -%}
 {%- if by_year -%}
@@ -27,11 +28,15 @@
               {%- endif %}
             </div>
             <div class="col-sm-8">
+              {%- assign event = talk.event | markdownify | remove: '<p>' | remove: '</p>' | strip %}
               <div class="title">{{ talk.title }}</div>
-              <div class="author">{{ talk.event }}</div>
+              <div class="author">{{ event }}</div>
               <div class="periodical">
                 {{- talk.date -}}
-                {%- if talk.note %}. {{ talk.note }}{% endif -%}
+                {%- if talk.note -%}
+                  {%- assign note = talk.note | markdownify | remove: '<p>' | remove: '</p>' | strip -%}
+                  . {{ note }}
+                {%- endif -%}
               </div>
               {%- if talk.slides or talk.url %}
                 <div class="links">

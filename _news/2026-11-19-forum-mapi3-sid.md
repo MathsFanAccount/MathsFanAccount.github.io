@@ -5,4 +5,4 @@ inline: true
 related_posts: false
 ---
 
-I gave a talk at the Forum MAPI3-SID (Université de Toulouse): _À la poursuite du minimum perdu... Risques empiriques et paysages non convexes_ (in French).
+I gave a talk at the [Forum MAPI3-SID](https://www.utoulouse.fr/collaborer-s-associer/mathematiques-appliquees-de-la-theorie-a-lindustrie-conferences-et-rencontres-2) at Université de Toulouse, as a MAPI3 and SID Alumni.

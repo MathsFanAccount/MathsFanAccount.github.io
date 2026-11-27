@@ -4,33 +4,33 @@
 # paste it at the top of the list, and change the values.
 #
 #   title:  title of the talk (keep the quotes)
-#   event:  seminar, conference or workshop, and the place
+#   event:  seminar, conference or workshop, and the place.
+#           To turn part of the text into a link, write it as [text](address)
+#           and put the whole value in double quotes, e.g.
+#           event: "[Forum MAPI3-SID](https://...), Université de Toulouse"
 #   date:   date written as it should appear, e.g. November 19, 2026
 #   year:   year, used to group the talks on the "talks" page
 #   badge:  short label on the left: Seminar, Conference, Workshop, Forum, Upcoming...
-#   note:   optional extra sentence, e.g. In French.
+#   note:   optional extra sentence, e.g. In French. (links work as in "event")
 #   slides: optional link to the slides (adds a "Slides" button)
-#   url:    optional link to the event page (adds an "Event" button)
+#   url:    optional link to the event page, shown as an "Event" button instead
 # A line that starts with "#" is ignored.
 
-- title: "Title to be announced" # À COMPLÉTER : titre de l'exposé au séminaire GHOST
-  event: GHOST seminar, LJK / IMAG, Grenoble
-  date: Date to be announced # À COMPLÉTER : date de l'exposé ; une fois passé, mets aussi year et badge: Seminar
-  year: Upcoming
+- title: "How to handle non-convex optimization problems to obtain concentration guarantees?"
+  event: GHOST seminar - IMAG, Grenoble
+  date: December 3, 2026
+  year: 2026
   badge: Upcoming
 
 - title: "À la poursuite du minimum perdu... Risques empiriques et paysages non convexes"
-  event: Forum MAPI3-SID, Université de Toulouse
+  event: "[Forum MAPI3-SID](https://www.utoulouse.fr/collaborer-s-associer/mathematiques-appliquees-de-la-theorie-a-lindustrie-conferences-et-rencontres-2) - MRV, Université de Toulouse"
   date: November 19, 2026
   year: 2026
-  badge: Forum
-  note: In French.
-  # À COMPLÉTER : lien vers les slides, quand leur dépôt sera en ligne (enlève le « # » de la ligne suivante)
-  # slides: https://mathsfanaccount.github.io/forum-mapi3-sid/
+  badge: Talk
+  slides: https://mathsfanaccount.github.io/forum-mapi3-sid/
 
 - title: "How to handle non-convex optimization problems to obtain concentration guarantees?"
-  event: PhD students' seminar of the SO team (Statistics and Optimization), IMT, Toulouse
+  event: "[PhD students' seminar of the SO team](https://indico.math.cnrs.fr/event/14459/) (Statistics and Optimization) - IMT, Toulouse"
   date: December 9, 2025
   year: 2025
   badge: Seminar
-  url: https://indico.math.cnrs.fr/event/14459/
