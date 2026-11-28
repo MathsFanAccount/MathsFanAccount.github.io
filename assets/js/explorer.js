@@ -2,18 +2,24 @@
  * Interactive illustration of the home page (_includes/research.liquid).
  *
  * Same drawing as the GIFs of the Forum MAPI3-SID talk: contour map and low-poly 3D surface,
- * magma palette, blue for the empirical risk J_n and white for the population risk J.
- *  - "conc": the population risk J (fixed) and the global minimizers of J_n for 40 nested data sets,
- *            as in the first GIF (figures/make_gif_minimizers.py): same J, same data model;
- *  - "sgd":  stochastic gradient descent on J_n, against the minimizers of J;
- *  - "land": gradient descent, momentum and Adam on test functions, a random field, or the
- *            loss of a small MLP trained in the browser, with all the points where the gradient is zero.
+ * magma palette, blue for the empirical risk R_n and white for the population risk R.
+ *  - "conc": the population risk R (fixed) and the global minimizers of R_n for 40 nested data sets, as in the
+ *            first GIF (figures/make_gif_minimizers.py). R is the first GIF's (a circle and a point of minimizers),
+ *            or is built the same way with three points of minimizers, or is the random field of the second GIF
+ *            (figures/make_gif_sgd.py: the explorer field of seed 1);
+ *  - "sgd":  5 runs of stochastic gradient descent on R_n, drawn on R, with the global minimizers of R;
+ *  - "land": the landscape of R_n for nonconvex machine-learning models (a 2D slice of a small MLP trained in the
+ *            browser, and four models with two parameters), with the minima of R_n and of R; as n grows, it takes
+ *            the shape of the landscape of R. Each population is a pool of 200 data points, so R and R_n are exact.
  *
- * Data models (both give E l(theta, Z) = J(theta)):
- *  - "conc": a data point picks one of 48 waves and a sign s = +-1, l(theta, z) = J(theta) + 7 s cos(k . theta + phase);
- *  - "sgd":  l(theta, z) = J(theta) + sum_k c_k (a_k cos(w_k . theta) + b_k sin(w_k . theta)), where (a_k, b_k) are
+ * Data models (both give E l(theta, Z) = R(theta)):
+ *  - "conc": a data point picks one of 64 waves and a phase psi uniform in [0, 2 pi),
+ *            l(theta, z) = R(theta) + 7 cos(k . theta + psi) (the GIF draws a sign +-1 instead of psi: same amplitude,
+ *            but with the random phase the noise is equally strong at every point);
+ *  - "sgd":  l(theta, z) = R(theta) + sum_k c_k (a_k cos(w_k . theta) + b_k sin(w_k . theta)), where (a_k, b_k) are
  *            Gaussian coordinates of z (mean 0, standard deviation sigma).
- * The J other than the talk's are rescaled to its scale (median minus minimum on the square).
+ * The random field is rescaled to the scale of the first GIF's R (median minus minimum on the square): an affine
+ * change, so its picture and its minimizers are those of the second GIF.
  */
 (() => {
   'use strict';
@@ -29,45 +35,49 @@
   // Sample sizes of the talk's GIF; the SGD mode stops at 5000 (index NS_SGD).
   const NS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000], NS_SGD = 8;
   const COL = { emp: '#3ec9ee', pop: '#f2f1ec', green: '#9bdc4f', dark: '#111111' };
-  const RUNS = 12, SGD_T = 2500, GRID = 81, MESH = 41, K = 40;
+  const RUNS = 5, SGD_T = 2500, GRID = 81, MESH = 41, K = 40;
   // Population risk of the first GIF of the talk (figures/make_gif_minimizers.py): J = A B C on [-1,1]^2, with A a
   // ring-shaped valley on the circle (c1, r), B a well at c2 and C > 0 a rugged factor (explorer field of seed 3
   // without its bowl). So J >= 0 and its global minimizers are exactly the circle and the point c2.
   const GIF = { c1: [-0.25, 0.15], r: 0.48, w1: 0.17, c2: [0.62, 0.45], w2: 0.22, c0: 0.8, cb: 0.1, cf: 0.5, seed: 3 };
-  // Data of the concentration mode, as in that GIF: a data point picks one of KW waves uniformly and a sign
-  // s = +1 or -1; its loss is J(theta) + SIGMA_W s cos(k . theta + phase), so E loss = J. R nested data sets.
-  const KW = 48, SIGMA_W = 7, R = 40, CGRID = 121;
-  // SGD mode: standard deviation of the Gaussian random part of one data point, in units of the scale of J.
-  const SIGMA_SGD = { circle: 1, wells: 1, field: 0.5 };
+  // Data of the concentration mode: a data point picks one of KW waves uniformly and a phase psi uniform in
+  // [0, 2 pi); its loss is R(theta) + SIGMA_W cos(k . theta + psi), so E loss = R. Same amplitude as in the GIF (the
+  // noise of R_n has standard deviation SIGMA_W / sqrt(2n)); the GIF's sign +-1 is replaced by the random phase, which
+  // makes the noise equally strong at every point, so that the crosses spread evenly along a circle of minimizers.
+  // SETS nested data sets, one cross each.
+  const KW = 64, SIGMA_W = 7, SETS = 40, CGRID = 101;
+  // SGD mode: standard deviation of the Gaussian random part of one data point, in units of the scale of R.
+  const SIGMA_SGD = { circle: 1, points: 1, field: 0.5 };
 
   const S = {
-    mode: 'conc', key: 'field', nnSeed: 1, dirSeed: 1, fieldSeed: 1,
-    fk: { conc: 'circle', sgd: 'field' }, nm: { conc: 50, sgd: 50 }, fseed: 1, dseed: 1,
-    build: 0, job: 0, L: null, yaw: -0.72, pitch: 0.555, parts: [], multiRun: false, mult: 1, raf: 0,
-    nn: null, dpr: 1, mw: 300, w3: 300, h3: 300, proj: null, th: null, landFirst: true,
+    mode: 'conc', key: 'nn',
+    // Population risks: 'circle' (first GIF: a circle and a point), 'points' (three points), 'field' (second GIF).
+    fk: { conc: 'circle', sgd: 'field' }, nm: { conc: 50, sgd: 50, land: 50 }, fseed: 1, dseed: 1, starts: null,
+    build: 0, job: 0, L: null, yaw: -0.72, pitch: 0.555, parts: [], mult: 1, raf: 0,
+    // Landscape mode: the current case, the draws of the sample, the network case (kept: its training takes a while).
+    LC: null, lc: null, nnc: null, dpr: 1, mw: 300, w3: 300, h3: 300, proj: null, th: null,
     F: null, cc: null, cloud: [], coef: null, playing: false, playTimer: 0,
   };
 
   const LEAD = {
     conc:
-      'Each blue cross is the lowest point of \\(J_n\\), the risk computed from \\(n\\) random data points, for 40 ' +
-      'independent draws of the data. The surface is the true risk \\(J\\), and white marks where it is lowest. ' +
-      'Increase \\(n\\): the crosses gather around it.',
+      'The surface is the population risk \\(R\\), with \\(\\operatorname{argmin} R\\) in white. Each blue cross is a ' +
+      'global minimizer of the empirical risk \\(R_n\\) for one of 40 independent samples of size \\(n\\); as \\(n\\) ' +
+      'grows, they concentrate around \\(\\operatorname{argmin} R\\).',
     sgd:
-      'Stochastic gradient descent goes down \\(J_n\\) using one data point at a time. Each blue path starts at a small ' +
-      'circle and ends at a dot, close to a minimizer of \\(J\\) (white circles).',
+      'Five runs of stochastic gradient descent on the empirical risk \\(R_n\\), one data point per step, from the small ' +
+      'circles to the blue dots. The surface is the population risk \\(R\\), with \\(\\operatorname{argmin} R\\) in white.',
     land:
-      'Classic test functions, a random field or the loss of a small neural network trained in your browser. White ' +
-      'circles: the points where the gradient is zero. Click to drop gradient descent (blue), momentum (white) and Adam (green).',
+      'Empirical risk \\(R_n\\) of nonconvex machine-learning models for a sample of size \\(n\\), with its global ' +
+      'minimizers in blue and those of the population risk \\(R\\) in white. As \\(n\\) grows, the landscape of ' +
+      '\\(R_n\\) converges to that of \\(R\\).',
   };
   const NOTE = {
-    nn3: 'Plane through 3 networks trained from different seeds.',
-    nnr: 'Two random directions around one trained network.',
-    rastrigin: 'Rastrigin: about a hundred local minima on a regular lattice.',
-    ackley: 'Ackley: a global funnel covered in ripples.',
-    schwefel: 'Schwefel: the best basin sits far from the next-best ones.',
-    eggholder: 'Eggholder: irregular ridges and uneven minima.',
-    field: 'Random field with a 1/f spectrum plus a weak bowl.',
+    nn: 'Network 2–16–16–1 (tanh, logistic loss, weight decay) on two half-moons, restricted to the plane through three trained networks.',
+    twonn: 'Two-neuron network x ↦ tanh(ax) + tanh(bx), fitted to a teacher network.',
+    mf: 'Two-layer linear network x ↦ abx: argmin R is a curve ab = c.',
+    phase: 'Phase retrieval, y = (x·w)²: argmin R is symmetric under w ↦ −w.',
+    gmm: 'Mixture ½N(a, 1) + ½N(b, 1): argmin R is symmetric under (a, b) ↦ (b, a).',
   };
 
   function typeset(el) {
@@ -86,97 +96,178 @@
   function wd(net,p,g,lam){let r=0;for(const{ni,no,w}of net.L)for(let k=w;k<w+ni*no;k++){r+=p[k]*p[k];if(g)g[k]+=lam*p[k];}return 0.5*lam*r;}
   function fwd(net,p,x0,x1){const{L,A}=net,nl=L.length;A[0][0]=x0;A[0][1]=x1;for(let l=0;l<nl;l++){const{ni,no,w,b}=L[l],a=A[l],z=A[l+1],last=l===nl-1;for(let o=0;o<no;o++){let s=p[b+o];const r=w+o*ni;for(let i=0;i<ni;i++)s+=p[r+i]*a[i];z[o]=last?s:Math.tanh(s);}}return A[nl][0];}
   function bce(z,y){return Math.max(z,0)-z*y+Math.log1p(Math.exp(-Math.abs(z)));}
-  function loss(net,p,D){let t=0;for(let s=0;s<D.n;s++)t+=bce(fwd(net,p,D.X[2*s],D.X[2*s+1]),D.Y[s]);return t/D.n+wd(net,p,null,D.lam);}
   function lossGrad(net,p,D,g){const{L,A,E}=net,nl=L.length;g.fill(0);let t=0;for(let s=0;s<D.n;s++){const z=fwd(net,p,D.X[2*s],D.X[2*s+1]),y=D.Y[s];t+=bce(z,y);E[nl][0]=(1/(1+Math.exp(-z))-y)/D.n;for(let l=nl-1;l>=0;l--){const{ni,no,w,b}=L[l],a=A[l],d=E[l+1],dp=E[l];dp.fill(0);for(let o=0;o<no;o++){const dv=d[o];g[b+o]+=dv;const r=w+o*ni;for(let i=0;i<ni;i++){g[r+i]+=dv*a[i];dp[i]+=p[r+i]*dv;}}if(l>0)for(let i=0;i<ni;i++)dp[i]*=1-a[i]*a[i];}}return t/D.n+wd(net,p,g,D.lam);}
   function initP(net,seed){const r=rng(seed),p=new Float64Array(net.P);for(const{ni,no,w}of net.L)for(let k=0;k<ni*no;k++)p[w+k]=gauss(r)/Math.sqrt(ni);return p;}
-  function fdir(net,p,r){const d=new Float64Array(net.P);for(const{ni,no,w}of net.L)for(let o=0;o<no;o++){const row=w+o*ni;let nd=0,nw=0;for(let i=0;i<ni;i++){const x=gauss(r);d[row+i]=x;nd+=x*x;nw+=p[row+i]*p[row+i];}const s=Math.sqrt(nw/(nd+1e-12));for(let i=0;i<ni;i++)d[row+i]*=s;}return d;}
   function dot(a,b){let s=0;for(let k=0;k<a.length;k++)s+=a[k]*b[k];return s;}
-  const FN={rastrigin:[-5.12,5.12,(x,y)=>20+x*x+y*y-10*(Math.cos(TAU*x)+Math.cos(TAU*y))],ackley:[-5,5,(x,y)=>-20*Math.exp(-0.2*Math.sqrt(0.5*(x*x+y*y)))-Math.exp(0.5*(Math.cos(TAU*x)+Math.cos(TAU*y)))+Math.E+20],schwefel:[-500,500,(x,y)=>837.9658-x*Math.sin(Math.sqrt(Math.abs(x)))-y*Math.sin(Math.sqrt(Math.abs(y)))],eggholder:[-512,512,(x,y)=>-(y+47)*Math.sin(Math.sqrt(Math.abs(x/2+y+47)))-x*Math.sin(Math.sqrt(Math.abs(x-y-47)))]};
   function field(seed){const r=rng(seed*7919+3),w=[];let q=0;for(let k=0;k<70;k++){const m=3*Math.pow(10,1.1*r()),a=TAU*r();w.push([m*Math.cos(a),m*Math.sin(a),TAU*r(),1/m]);q+=1/(m*m);}const s=1/Math.sqrt(q/2);return(u,v)=>{let f=0.35*(u*u+v*v);for(const c of w)f+=c[3]*s*Math.cos(c[0]*u+c[1]*v+c[2]);return f;};}
   function lip(T,N){const h=2/(N-1),a=[];for(let j=1;j<N-1;j+=2)for(let i=1;i<N-1;i+=2){const k=j*N+i;a.push((Math.abs(T[k+1]-2*T[k]+T[k-1])+Math.abs(T[k+N]-2*T[k]+T[k-N]))/(h*h));}a.sort((x,y)=>x-y);return a[Math.floor(a.length*0.95)]||1;}
   const later=f=>setTimeout(f,0);
   function trainA(net,D,seed,id,prog){return new Promise(res=>{const P=net.P,p=initP(net,seed),g=new Float64Array(P),m=new Float64Array(P),v=new Float64Array(P),IT=1000,lr=0.03;let t=0;const go=()=>{if(id!==S.build)return;const e=Math.min(IT,t+100);while(t<e){t++;lossGrad(net,p,D,g);const b1=1-Math.pow(0.9,t),b2=1-Math.pow(0.999,t);for(let k=0;k<P;k++){m[k]=0.9*m[k]+0.1*g[k];v[k]=0.999*v[k]+0.001*g[k]*g[k];p[k]-=lr*m[k]/b1/(Math.sqrt(v[k]/b2)+1e-8);}}prog(t/IT);t<IT?later(go):res(p);};go();});}
-  function gridA(f,N,id,prog){return new Promise(res=>{const G=new Float64Array(N*N);let j=0;const go=()=>{if(id!==S.build)return;const e=Math.min(N,j+5);for(;j<e;j++)for(let i=0;i<N;i++)G[j*N+i]=f(-1+2*i/(N-1),-1+2*j/(N-1));prog(j/N);j<N?later(go):res(G);};go();});}
-  async function getNN(id){if(S.nn&&S.nn.seed===S.nnSeed)return S.nn;const D=moons(120,0.2,7);D.lam=1e-3;const net=makeNet([2,16,16,1]),sols=[];for(let k=0;k<3;k++)sols.push(await trainA(net,D,S.nnSeed*1013+k*101+7,id,f=>status(`Training 3 small networks in your browser… ${Math.round((k+f)*100/3)}%`)));return S.nn={seed:S.nnSeed,D,net,sols};}
-  async function nnLand(nn,id,three){const{net,D,sols}=nn,P=net.P,a=sols[0];let d1,d2,X,Y,sc,marks;
-  if(three){const b=sols[1],c=sols[2];d1=new Float64Array(P);d2=new Float64Array(P);for(let k=0;k<P;k++){d1[k]=b[k]-a[k];d2[k]=c[k]-a[k];}const n1=Math.sqrt(dot(d1,d1));for(let k=0;k<P;k++)d1[k]/=n1;const pr=dot(d2,d1);for(let k=0;k<P;k++)d2[k]-=pr*d1[k];const n2=Math.sqrt(dot(d2,d2));for(let k=0;k<P;k++)d2[k]/=n2;
-  const xs=[0,n1,pr],ys=[0,0,n2],cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;sc=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))*0.675;X=u=>cx+sc*u;Y=v=>cy+sc*v;marks=xs.map((x,i)=>[(x-cx)/sc,(ys[i]-cy)/sc]);}
-  else{const r=rng(S.dirSeed*31+5);d1=fdir(net,a,r);d2=fdir(net,a,r);X=u=>u;Y=v=>v;sc=1;marks=[[0,0]];}
-  const q=new Float64Array(P),g=new Float64Array(P),setQ=(u,v)=>{const x=X(u),y=Y(v);for(let k=0;k<P;k++)q[k]=a[k]+x*d1[k]+y*d2[k];},val=(u,v)=>(setQ(u,v),loss(net,q,D));
-  const N=56,G=await gridA(val,N,id,f=>status(`Evaluating the loss on a ${N}×${N} grid… ${Math.round(f*100)}%`));
-  let lo=Infinity,hi=-Infinity;for(const x of G){if(x<lo)lo=x;if(x>hi)hi=x;}const R=hi-lo,l0=Math.log(lo),l1=Math.log(hi);
-  const L={nn:true,N,G,M:N,MG:G,tf:x=>Math.min(1,Math.max(0,(Math.log(x)-l0)/(l1-l0))),val,grad:(u,v)=>{setQ(u,v);const f=lossGrad(net,q,D,g);return[f,dot(g,d1)*sc/R,dot(g,d2)*sc/R];},lrA:0.01,momK:1,maxT:1200,spf:3,spfM:2,Hz:0.62,marks,fmt:x=>x.toFixed(3).replace('-','−')};
-  L.lrG=1/lip(G.map(x=>(x-lo)/R),N);return L;}
-  function anaLand(fu,Hz){const N=200,G=new Float64Array(N*N);let lo=Infinity,hi=-Infinity,am=0;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,f=fu(-1+2*i/(N-1),-1+2*j/(N-1));G[k]=f;if(f<lo){lo=f;am=k;}if(f>hi)hi=f;}
-  const M=MESH,MG=new Float64Array(M*M);for(let j=0;j<M;j++)for(let i=0;i<M;i++)MG[j*M+i]=fu(-1+2*i/(M-1),-1+2*j/(M-1));
-  const R=hi-lo,h=1e-4,L={nn:false,N,G,M,MG,tf:x=>Math.min(1,Math.max(0,(x-lo)/R)),val:fu,grad:(u,v)=>[fu(u,v),(fu(u+h,v)-fu(u-h,v))/(2*h*R),(fu(u,v+h)-fu(u,v-h))/(2*h*R)],lrA:0.01,momK:1,maxT:1500,spf:4,spfM:4,Hz,marks:[[-1+2*(am%N)/(N-1),-1+2*Math.floor(am/N)/(N-1)]],fmt:x=>(Math.abs(x)>=100?x.toFixed(0):x.toFixed(2)).replace('-','−')};
-  L.lrG=1/lip(G.map(x=>(x-lo)/R),N);return L;}
+  /* --------------------------------------------- landscape mode: the cases */
 
-  /* ------------------------------------------------- population risks J (conc, sgd) */
+  // A case is a model whose population is a pool of POOL data points z_k, each with probability 1/POOL.
+  // loss(u, v, out) writes l(theta, z_k) for every k at the parameter theta(u, v) into out and returns the part of the
+  // risk that does not depend on the data (weight decay). With weights w_k on the pool, the risk is that part plus
+  // sum_k w_k l(theta, z_k): w_k = 1/POOL gives the true risk R, w_k = N_k / n gives the empirical risk R_n of a sample
+  // of size n, N_k counting point k in the sample.
+  const POOL = 200;
+  function pairCase(key) {
+    const r = rng({ twonn: 11, mf: 13, phase: 17, gmm: 19 }[key] * 7919 + 101), z = [];
+    let box, ell;
+    if (key === 'twonn') {
+      // Network x -> tanh(a x) + tanh(b x) fitted to the teacher tanh(2x) - tanh(x), plus noise.
+      for (let k = 0; k < POOL; k++) { const x = gauss(r); z.push([x, Math.tanh(2 * x) - Math.tanh(x) + 0.1 * gauss(r)]); }
+      box = 3; ell = (a, b, k) => { const e = z[k][1] - Math.tanh(a * z[k][0]) - Math.tanh(b * z[k][0]); return e * e; };
+    } else if (key === 'mf') {
+      // Linear network x -> a b x fitted to y = x + noise: the risk depends on a b only, so its minima form a curve.
+      for (let k = 0; k < POOL; k++) { const x = gauss(r); z.push([x, x + 0.5 * gauss(r)]); }
+      box = 2; ell = (a, b, k) => { const e = z[k][1] - a * b * z[k][0]; return e * e; };
+    } else if (key === 'phase') {
+      // Phase retrieval: x Gaussian in R^2, y = (x . w*)^2 + noise with w* = (0.8, 0.45); loss ((x . w)^2 - y)^2.
+      for (let k = 0; k < POOL; k++) { const x1 = gauss(r), x2 = gauss(r), t = 0.8 * x1 + 0.45 * x2; z.push([x1, x2, t * t + 0.1 * gauss(r)]); }
+      box = 1.5; ell = (a, b, k) => { const t = a * z[k][0] + b * z[k][1], e = t * t - z[k][2]; return e * e; };
+    } else {
+      // Mixture (N(a, 1) + N(b, 1)) / 2 fitted to data from means -1.5 and 1.5; loss: minus the log-likelihood.
+      for (let k = 0; k < POOL; k++) z.push([(r() < 0.5 ? -1.5 : 1.5) + gauss(r)]);
+      box = 3;
+      ell = (a, b, k) => { const x = z[k][0], p = -0.5 * (x - a) * (x - a), q = -0.5 * (x - b) * (x - b), m = Math.max(p, q); return 0.9189385332 + Math.LN2 - m - Math.log(Math.exp(p - m) + Math.exp(q - m)); };
+    }
+    const C = { key, box, scale: box, N: 81, M: MESH, Hz: 0.45, log: false, loss: (u, v, out) => { const a = box * u, b = box * v; for (let k = 0; k < POOL; k++) out[k] = ell(a, b, k); return 0; } };
+    // Linear network: the risk with weights w is lowest on the curve a b = sum w x y / sum w x^2, that is u v = c in the
+    // square, with c = (that number) / box^2.
+    if (key === 'mf') C.curve = (w) => { let sxy = 0, sxx = 0; for (let k = 0; k < POOL; k++) if (w[k]) { sxy += w[k] * z[k][0] * z[k][1]; sxx += w[k] * z[k][0] * z[k][0]; } return sxy / sxx / (box * box); };
+    return C;
+  }
+  // Neural network 2-16-16-1 classifying two half-moons, with weight decay: the population is 200 points, and three
+  // networks trained on it from different seeds span the plane shown.
+  async function nnCase(id) {
+    const D = moons(POOL, 0.2, 7); D.lam = 1e-3;
+    const net = makeNet([2, 16, 16, 1]), P = net.P, sols = [];
+    for (let k = 0; k < 3; k++) sols.push(await trainA(net, D, 1013 + k * 101 + 7, id, (f) => status(`Training 3 small networks in your browser… ${Math.round(((k + f) * 100) / 3)}%`)));
+    const a = sols[0], d1 = new Float64Array(P), d2 = new Float64Array(P);
+    for (let k = 0; k < P; k++) { d1[k] = sols[1][k] - a[k]; d2[k] = sols[2][k] - a[k]; }
+    const n1 = Math.sqrt(dot(d1, d1));
+    for (let k = 0; k < P; k++) d1[k] /= n1;
+    const pr = dot(d2, d1);
+    for (let k = 0; k < P; k++) d2[k] -= pr * d1[k];
+    const n2 = Math.sqrt(dot(d2, d2));
+    for (let k = 0; k < P; k++) d2[k] /= n2;
+    const xs = [0, n1, pr], ys = [0, 0, n2], cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const sc = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * 0.675, q = new Float64Array(P);
+    return {
+      key: 'nn', scale: sc, N: 56, M: 56, Hz: 0.62, log: true,
+      loss: (u, v, out) => {
+        const x = cx + sc * u, y = cy + sc * v;
+        for (let k = 0; k < P; k++) q[k] = a[k] + x * d1[k] + y * d2[k];
+        for (let k = 0; k < POOL; k++) out[k] = bce(fwd(net, q, D.X[2 * k], D.X[2 * k + 1]), D.Y[k]);
+        return wd(net, q, null, D.lam);
+      },
+    };
+  }
+  // Loss of every pool point on the map grid (N x N) and on the mesh grid (M x M), and the data-free part, computed in
+  // slices so that the page stays responsive (about half a second for the network).
+  function landTables(C, id) {
+    return new Promise((res) => {
+      const NN = C.N * C.N, MM = C.M * C.M, same = C.M === C.N, buf = new Float64Array(POOL);
+      const T = new Float32Array(POOL * NN), REG = new Float64Array(NN), TM = same ? T : new Float32Array(POOL * MM), REGM = same ? REG : new Float64Array(MM);
+      const rows = C.N + (same ? 0 : C.M);
+      const row = (n, j, T1, R1) => { for (let i = 0; i < n; i++) { const g = j * n + i; R1[g] = C.loss(-1 + (2 * i) / (n - 1), -1 + (2 * j) / (n - 1), buf); for (let k = 0; k < POOL; k++) T1[k * n * n + g] = buf[k]; } };
+      let j = 0;
+      const go = () => {
+        if (id !== S.build) return;
+        const t0 = performance.now();
+        while (j < rows && performance.now() - t0 < 40) { if (j < C.N) row(C.N, j, T, REG); else row(C.M, j - C.N, TM, REGM); j++; }
+        if (C.log) status(`Evaluating the loss of each data point on the grid… ${Math.round((j * 100) / rows)}%`);
+        if (j < rows) later(go); else res({ T, REG, TM, REGM });
+      };
+      go();
+    });
+  }
+  // The risk with pool weights w on the map and mesh grids, and at any point (for the minima).
+  function landGrids(C, w) {
+    const NN = C.N * C.N, MM = C.M * C.M, G = Float64Array.from(C.REG), MG = C.M === C.N ? G : Float64Array.from(C.REGM);
+    for (let k = 0; k < POOL; k++) {
+      const wk = w[k];
+      if (!wk) continue;
+      for (let g = 0, o = k * NN; g < NN; g++) G[g] += wk * C.T[o + g];
+      if (MG !== G) for (let g = 0, o = k * MM; g < MM; g++) MG[g] += wk * C.TM[o + g];
+    }
+    return [G, MG];
+  }
+  function landRisk(C, w) {
+    const buf = new Float64Array(POOL);
+    return (u, v) => { let s = C.loss(u, v, buf); for (let k = 0; k < POOL; k++) if (w[k]) s += w[k] * buf[k]; return s; };
+  }
+  // Global minimizers on the square shown (its boundary included, as in the Concentration mode): the 10 lowest grid
+  // minima, refined; those within a millionth of the range of R of the lowest value are kept (several when a symmetry
+  // of the model maps one onto another).
+  function landGlobal(C, G, f) {
+    const ps = [];
+    for (const c of gridMins(G, C.N, 10)) {
+      const q = newtonMin(f, c[1], c[2], 2 / (C.N - 1));
+      if (!ps.some((p) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.03)) ps.push(q);
+    }
+    let best = Infinity;
+    for (const p of ps) best = Math.min(best, p[2]);
+    return ps.filter((p) => p[2] <= best + 1e-6 * C.R);
+  }
+  // Hausdorff distance between two finite sets of points of the square.
+  function hausdorff(A, B) {
+    const side = (P, Q) => { let m = 0; for (const p of P) { let b = Infinity; for (const q of Q) b = Math.min(b, Math.hypot(p[0] - q[0], p[1] - q[1])); m = Math.max(m, b); } return m; };
+    return Math.max(side(A, B), side(B, A));
+  }
+  // The true risk R (weights 1/POOL): its range sets the colours and heights once for all n, as in the second GIF of
+  // the talk, and its minima are drawn in white.
+  function landRef(C) {
+    const w = new Float64Array(POOL).fill(1 / POOL), G = landGrids(C, w)[0];
+    let lo = Infinity, hi = -Infinity;
+    for (const x of G) { if (x < lo) lo = x; if (x > hi) hi = x; }
+    const R = hi - lo || 1;
+    if (C.log) { const l0 = Math.log(lo), l1 = Math.log(hi); C.tf = (x) => Math.min(1, Math.max(0, (Math.log(x) - l0) / (l1 - l0))); }
+    else { const s = 0.02 * R, ls = Math.log1p(R / s); C.tf = (x) => Math.min(1, Math.max(0, Math.log1p(Math.max(0, x - lo) / s) / ls)); }
+    C.R = R;
+    if (C.curve) C.rcurve = C.curve(w); else C.rmin = landGlobal(C, G, landRisk(C, w));
+  }
 
+  /* ------------------------------------------------- population risks R (conc, sgd) */
+
+  // Rugged factor of the GIF, C = 0.8 + 0.1 |theta|^2 + 0.5 tanh(F0 / 2), between 0.3 and 1.5, where F0 is the
+  // explorer field of seed 3 without its bowl (another seed after "New field").
+  function rugged(seed) {
+    const F0 = field(seed), g = GIF;
+    return (u, v) => { const q = u * u + v * v; return g.c0 + g.cb * q + g.cf * Math.tanh((F0(u, v) - 0.35 * q) / 2); };
+  }
+  // Factors of the GIF, zero exactly on a set and close to 1 away from it: b / (b + w^2) with b = |theta - p|^2 for a
+  // point; a / (a + 4 r^2 w^2) with a = (|theta - c|^2 - r^2)^2 for a circle (a / (4 r^2) is about the squared distance).
+  const pointFactor = (p, w) => (u, v) => { const du = u - p[0], dv = v - p[1], b = du * du + dv * dv; return b / (b + w * w); };
+  const circleFactor = (c, r, w) => (u, v) => { const du = u - c[0], dv = v - c[1], q = du * du + dv * dv - r * r, a = q * q; return a / (a + 4 * r * r * w * w); };
+  // R = (product of factors) x C >= 0, so its global minimizers are exactly the circle and the points (where R = 0):
+  // 'circle' is the R of the talk's first GIF (circle (c1, r) and point c2), 'points' has three points. 'field' is the
+  // explorer random field, whose seed 1 is the R of the talk's second GIF (global minimizer found numerically).
   function popRisk(kind, seed) {
-    // The J of the talk's first GIF (see GIF above): lowest on the circle (c1, r) and at the point c2.
-    if (kind === 'circle') {
-      const F0 = field(GIF.seed), g = GIF;
-      return {
-        J: (u, v) => {
-          const du = u - g.c1[0], dv = v - g.c1[1], q = du * du + dv * dv - g.r * g.r, a = q * q;
-          const A = a / (a + 4 * g.r * g.r * g.w1 * g.w1);
-          const eu = u - g.c2[0], ev = v - g.c2[1], b = eu * eu + ev * ev, B = b / (b + g.w2 * g.w2);
-          const C = g.c0 + g.cb * (u * u + v * v) + g.cf * Math.tanh((F0(u, v) - 0.35 * (u * u + v * v)) / 2);
-          return A * B * C;
-        },
-        circle: { c: g.c1, r: g.r },
-        point: g.c2,
-      };
+    const g = GIF;
+    if (kind === 'field') return { J: field(seed), circle: null, points: null };
+    const C = rugged(seed === 1 ? g.seed : 1000 + seed), fs = [], points = [];
+    let circle = null;
+    if (kind === 'circle') { circle = { c: g.c1, r: g.r }; fs.push(circleFactor(g.c1, g.r, g.w1)); points.push(g.c2); }
+    else {
+      const rot = seed === 1 ? 0.35 : TAU * rng(seed * 7919 + 17)();
+      for (let k = 0; k < 3; k++) { const a = rot + (k * TAU) / 3; points.push([0.55 * Math.cos(a), 0.55 * Math.sin(a)]); }
     }
-    if (kind === 'wells') {
-      const r = rng(seed * 7919 + 17), rot = TAU * r(), mus = [], ws = [1, 0.8, 0.62];
-      for (let k = 0; k < 3; k++) {
-        const a = rot + (k * TAU) / 3 + 0.3 * (r() - 0.5), d = 0.5 + 0.08 * r();
-        mus.push([d * Math.cos(a), d * Math.sin(a)]);
-      }
-      return {
-        J: (u, v) => {
-          let f = 0.25 * (u * u + v * v);
-          for (let k = 0; k < 3; k++) { const du = u - mus[k][0], dv = v - mus[k][1]; f -= ws[k] * Math.exp(-(du * du + dv * dv) / 0.0968); }
-          return f;
-        },
-      };
-    }
-    // Random field with a 1/f spectrum plus a weak bowl (7 to 13 local minima).
-    const r = rng(seed * 7919 + 3), w = [];
-    let q = 0;
-    for (let k = 0; k < 60; k++) {
-      const m = 3 * Math.pow(10, 0.85 * r()), a = TAU * r();
-      w.push([m * Math.cos(a), m * Math.sin(a), TAU * r(), 1 / m]);
-      q += 1 / (m * m);
-    }
-    const s = 1 / Math.sqrt(q / 2);
-    return { J: (u, v) => { let f = 0.2 * (u * u + v * v); for (const c of w) f += c[3] * s * Math.cos(c[0] * u + c[1] * v + c[2]); return f; } };
+    for (const p of points) fs.push(pointFactor(p, g.w2));
+    return { J: (u, v) => { let x = C(u, v); for (const f of fs) x *= f(u, v); return x; }, circle, points };
   }
   function gridOf(f, N) {
     const G = new Float64Array(N * N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) G[j * N + i] = f(-1 + (2 * i) / (N - 1), -1 + (2 * j) / (N - 1));
     return G;
   }
-  // cos and sin of w_x u_i and w_y v_j on the grid, for cos(a + b) = cos a cos b - sin a sin b.
-  function trig(om, N) {
-    const cu = new Float64Array(K * N), su = new Float64Array(K * N), cv = new Float64Array(K * N), sv = new Float64Array(K * N);
-    for (let k = 0; k < K; k++) {
-      for (let i = 0; i < N; i++) {
-        const x = -1 + (2 * i) / (N - 1), a = om[k][0] * x, b = om[k][1] * x;
-        cu[k * N + i] = Math.cos(a); su[k * N + i] = Math.sin(a); cv[k * N + i] = Math.cos(b); sv[k * N + i] = Math.sin(b);
-      }
-    }
-    return { cu, su, cv, sv };
-  }
-  // cos(kx u_i), sin(kx u_i), cos(ky v_j + phase), sin(ky v_j + phase): cos(k . theta + phase) = CU CV - SU SV.
+  // cos(kx u_i), sin(kx u_i), cos(ky v_j), sin(ky v_j) for each wave k on the N x N grid (k . theta = kx u + ky v).
   function waveTables(cw, N) {
     const n = cw.length, cu = new Float64Array(n * N), su = new Float64Array(n * N), cv = new Float64Array(n * N), sv = new Float64Array(n * N);
     for (let c = 0; c < n; c++) {
       for (let i = 0; i < N; i++) {
-        const x = -1 + (2 * i) / (N - 1), a = cw[c][0] * x, b = cw[c][1] * x + cw[c][2];
+        const x = -1 + (2 * i) / (N - 1), a = cw[c][0] * x, b = cw[c][1] * x;
         cu[c * N + i] = Math.cos(a); su[c * N + i] = Math.sin(a); cv[c * N + i] = Math.cos(b); sv[c * N + i] = Math.sin(b);
       }
     }
@@ -188,24 +279,25 @@
     for (let j = 0; j < 200; j++) for (let i = 0; i < 200; i++) { const x = f(-1 + (2 * i) / 199, -1 + (2 * j) / 199); if (x < lo) lo = x; if (x > hi) hi = x; }
     return [lo, hi];
   }
-  // Scale of the talk's J (median minus minimum on the square); the other J are rescaled to it.
+  // Scale of the GIF's R (median minus minimum on the square); the random field is rescaled to it.
   let gifScale = 0;
   function makeField(kind, seed) {
     if (!gifScale) { const s = Float64Array.from(gridOf(popRisk('circle', 1).J, 121)).sort(); gifScale = s[Math.floor(s.length / 2)] - s[0]; }
     const P = popRisk(kind, seed);
     let J = P.J;
-    if (kind !== 'circle') {
+    if (kind === 'field') {
       const s = Float64Array.from(gridOf(P.J, 121)).sort(), lo = s[0], sc = s[Math.floor(s.length / 2)] - lo || 1;
       J = (u, v) => ((P.J(u, v) - lo) / sc) * gifScale;
     }
-    const F = { kind, seed, J, circle: P.circle || null, point: P.point || null };
+    const F = { kind, seed, J, circle: P.circle, points: P.points };
     const vr = valueRange(J);
     F.lo = vr[0]; F.hi = vr[1];
     F.JG = gridOf(J, GRID); F.JM = gridOf(J, MESH); F.JC = gridOf(J, CGRID);
-    // Concentration mode: the KW waves of the data, |k| log-uniform in [2, 12], uniform direction and phase.
+    if (!F.points) F.points = [globalMin(J, F.JC, CGRID)];
+    // Concentration mode: the KW waves of the data, |k| log-uniform in [2, 12] as in the GIF, uniform direction.
     const rw = rng(seed * 104729 + 23);
     F.cw = [];
-    for (let c = 0; c < KW; c++) { const m = 2 * Math.pow(6, rw()), a = TAU * rw(); F.cw.push([m * Math.cos(a), m * Math.sin(a), TAU * rw()]); }
+    for (let c = 0; c < KW; c++) { const m = 2 * Math.pow(6, rw()), a = TAU * rw(); F.cw.push([m * Math.cos(a), m * Math.sin(a)]); }
     F.CT = waveTables(F.cw, CGRID);
     // SGD mode: Gaussian random part with frequencies |w_k| from 4 to 20 and weights c_k ~ |w_k|^(-0.3),
     // normalized so that sum_k c_k^2 = 1.
@@ -218,30 +310,8 @@
     }
     for (const w of om) w[2] /= Math.sqrt(q);
     F.om = om; F.sig = SIGMA_SGD[kind] * gifScale;
-    F.T = {}; F.T[GRID] = trig(om, GRID); F.T[MESH] = trig(om, MESH);
     F.lr = 0.5 / lip(F.JG, GRID);
-    F.mins = jMinima(F);
     return F;
-  }
-  // J_n = J + sum_k c_k (a_k cos(w_k . theta) + b_k sin(w_k . theta)) on an N x N grid.
-  function jnGrid(F, N, a, b) {
-    const T = F.T[N], G = Float64Array.from(N === GRID ? F.JG : N === MESH ? F.JM : F.JC);
-    for (let k = 0; k < K; k++) {
-      const ak = a[k] * F.om[k][2], bk = b[k] * F.om[k][2], o = k * N;
-      for (let j = 0; j < N; j++) {
-        const cvj = T.cv[o + j], svj = T.sv[o + j], row = j * N;
-        for (let i = 0; i < N; i++) {
-          const cui = T.cu[o + i], sui = T.su[o + i];
-          G[row + i] += ak * (cui * cvj - sui * svj) + bk * (sui * cvj + cui * svj);
-        }
-      }
-    }
-    return G;
-  }
-  function jnVal(F, a, b, u, v) {
-    let f = F.J(u, v);
-    for (let k = 0; k < K; k++) { const w = F.om[k], t = w[0] * u + w[1] * v; f += w[2] * (a[k] * Math.cos(t) + b[k] * Math.sin(t)); }
-    return f;
   }
   function jGrad(F, u, v) {
     const h = 1e-5;
@@ -256,21 +326,31 @@
     }
     return g;
   }
-  // Projected gradient descent with backtracking, to refine a minimizer found on a grid.
-  function refine(f, g, u, v) {
-    let fu = f(u, v), t0 = 0.01;
-    for (let it = 0; it < 200; it++) {
-      const gr = g(u, v), gn2 = gr[0] * gr[0] + gr[1] * gr[1];
-      if (gn2 < 1e-16) break;
-      let t = t0, nu = u, nv = v, fn = fu, ok = false;
-      for (let b = 0; b < 40; b++) {
-        nu = clamp1(u - t * gr[0]); nv = clamp1(v - t * gr[1]); fn = f(nu, nv);
-        if (fn < fu - 1e-4 * t * gn2) { ok = true; break; }
+  // Local minimization from a grid point: Newton's method with finite differences (a step down the gradient where
+  // the Hessian is not positive definite), steps of at most h0, backtracking, inside the square.
+  function newtonMin(f, u, v, h0) {
+    const e = 1e-4;
+    let fu = f(u, v);
+    for (let it = 0; it < 20; it++) {
+      const fp0 = f(u + e, v), fm0 = f(u - e, v), f0p = f(u, v + e), f0m = f(u, v - e);
+      const fpp = f(u + e, v + e), fpm = f(u + e, v - e), fmp = f(u - e, v + e), fmm = f(u - e, v - e);
+      const gu = (fp0 - fm0) / (2 * e), gv = (f0p - f0m) / (2 * e);
+      const huu = (fp0 - 2 * fu + fm0) / (e * e), hvv = (f0p - 2 * fu + f0m) / (e * e), huv = (fpp - fpm - fmp + fmm) / (4 * e * e);
+      const det = huu * hvv - huv * huv;
+      let du, dv;
+      if (huu > 0 && det > 0) { du = -(hvv * gu - huv * gv) / det; dv = -(huu * gv - huv * gu) / det; }
+      else { const gn = Math.hypot(gu, gv) || 1; du = (-h0 * gu) / gn; dv = (-h0 * gv) / gn; }
+      const st = Math.hypot(du, dv);
+      if (st > h0) { du *= h0 / st; dv *= h0 / st; }
+      let t = 1, ok = false, nu = u, nv = v, fn = fu;
+      for (let b = 0; b < 30; b++) {
+        nu = clamp1(u + t * du); nv = clamp1(v + t * dv); fn = f(nu, nv);
+        if (fn <= fu) { ok = true; break; }
         t *= 0.5;
       }
       if (!ok) break;
       const mv = Math.hypot(nu - u, nv - v);
-      u = nu; v = nv; fu = fn; t0 = Math.min(1, t * 2);
+      u = nu; v = nv; fu = fn;
       if (mv < 1e-7) break;
     }
     return [u, v, fu];
@@ -296,82 +376,18 @@
     return c.slice(0, maxK);
   }
   function distCircle(F, q) { return Math.abs(Math.hypot(q[0] - F.circle.c[0], q[1] - F.circle.c[1]) - F.circle.r); }
-  // Isolated local minimizers of J inside the square, lowest first (the circle of minimizers is drawn apart).
-  function jMinima(F) {
-    const N = 161, G = gridOf(F.J, N), out = [], g = (u, v) => jGrad(F, u, v);
-    for (const c of gridMins(G, N, 80)) {
-      const p = refine(F.J, g, c[1], c[2]);
-      if (Math.abs(p[0]) > 0.97 || Math.abs(p[1]) > 0.97) continue;
-      if (F.circle && distCircle(F, p) < 0.04) continue;
-      if (!out.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.01)) out.push(p);
-    }
-    out.sort((x, y) => x[2] - y[2]);
-    return out;
-  }
-  // Global minimizer of a function known on an N x N grid: the 6 lowest grid minima (the best points of the
-  // 6 best basins), each refined by descent (as in figures/make_gif_minimizers.py).
-  function globalMin(G, N, f, g) {
+  // Global minimizer of f on the square, from its values G on the N x N grid: the 4 lowest grid minima (the best
+  // points of the 4 best basins), each refined (as in figures/make_gif_minimizers.py, which refines 6).
+  function globalMin(f, G, N) {
     let best = null;
-    for (const c of gridMins(G, N, 6)) { const q = refine(f, g, c[1], c[2]); if (!best || q[2] < best[2]) best = q; }
+    for (const c of gridMins(G, N, 4)) { const q = newtonMin(f, c[1], c[2], 2 / (N - 1)); if (!best || q[2] < best[2]) best = q; }
     return best;
   }
-  // Distance to the set of global minimizers of J, and to the nearest local minimizer of J.
+  // Distance to the set of global minimizers of R (drawn in white).
   function distSet(F, q) {
-    if (F.circle) return Math.min(distCircle(F, q), Math.hypot(q[0] - F.point[0], q[1] - F.point[1]));
-    const g = F.mins[0];
-    return Math.hypot(q[0] - g[0], q[1] - g[1]);
-  }
-  function distMins(F, q) {
     let d = F.circle ? distCircle(F, q) : Infinity;
-    for (const m of F.mins) d = Math.min(d, Math.hypot(q[0] - m[0], q[1] - m[1]));
+    for (const p of F.points) d = Math.min(d, Math.hypot(q[0] - p[0], q[1] - p[1]));
     return d;
-  }
-  // Points where the gradient vanishes (Landscape mode): grid cells where both partial derivatives change sign,
-  // then Newton's method on the gradient (finite differences) for the analytic landscapes; for the neural
-  // network, whose loss is costly, the centre of the cell.
-  function critPoints(L) {
-    const G = L.G, N = L.N, h = 2 / (N - 1), gx = new Float64Array(N * N), gy = new Float64Array(N * N), out = [], mags = [];
-    for (let j = 1; j < N - 1; j++) {
-      for (let i = 1; i < N - 1; i++) {
-        const k = j * N + i;
-        gx[k] = (G[k + 1] - G[k - 1]) / (2 * h); gy[k] = (G[k + N] - G[k - N]) / (2 * h);
-        mags.push(Math.hypot(gx[k], gy[k]));
-      }
-    }
-    mags.sort((x, y) => x - y);
-    const gscale = mags[Math.floor(mags.length / 2)] || 1;
-    const change = (a, b, c, d) => Math.min(a, b, c, d) < 0 && Math.max(a, b, c, d) > 0;
-    for (let j = 1; j < N - 2; j++) {
-      for (let i = 1; i < N - 2; i++) {
-        const k = j * N + i;
-        if (!change(gx[k], gx[k + 1], gx[k + N], gx[k + N + 1]) || !change(gy[k], gy[k + 1], gy[k + N], gy[k + N + 1])) continue;
-        let p = [-1 + (i + 0.5) * h, -1 + (j + 0.5) * h];
-        if (!L.nn) { p = newtonCrit(L.val, p[0], p[1], h, gscale); if (!p) continue; }
-        if (Math.abs(p[0]) > 0.985 || Math.abs(p[1]) > 0.985) continue;
-        if (!out.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.6 * h)) out.push([p[0], p[1], L.nn ? interp(G, N, p[0], p[1]) : L.val(p[0], p[1])]);
-      }
-    }
-    return out;
-  }
-  function newtonCrit(f, u0, v0, h, gscale) {
-    const e = Math.min(1e-4, h / 20);
-    let u = u0, v = v0;
-    for (let it = 0; it < 30; it++) {
-      const f0 = f(u, v), fp0 = f(u + e, v), fm0 = f(u - e, v), f0p = f(u, v + e), f0m = f(u, v - e);
-      const fpp = f(u + e, v + e), fpm = f(u + e, v - e), fmp = f(u - e, v + e), fmm = f(u - e, v - e);
-      const gu = (fp0 - fm0) / (2 * e), gv = (f0p - f0m) / (2 * e);
-      const huu = (fp0 - 2 * f0 + fm0) / (e * e), hvv = (f0p - 2 * f0 + f0m) / (e * e), huv = (fpp - fpm - fmp + fmm) / (4 * e * e);
-      const det = huu * hvv - huv * huv;
-      if (!isFinite(det) || det === 0) return null;
-      let du = -(hvv * gu - huv * gv) / det, dv = -(huu * gv - huv * gu) / det;
-      const st = Math.hypot(du, dv);
-      if (st > h) { du *= h / st; dv *= h / st; }
-      u += du; v += dv;
-      if (st < 1e-10) break;
-    }
-    if (Math.hypot(u - u0, v - v0) > 2 * h) return null;
-    const gu = (f(u + e, v) - f(u - e, v)) / (2 * e), gv = (f(u, v + e) - f(u, v - e)) / (2 * e);
-    return Math.hypot(gu, gv) < 1e-3 * gscale ? [u, v] : null;
   }
 
   /* --------------------------------------------------------------- drawing */
@@ -429,6 +445,20 @@
     c.lineWidth = lw + 2; c.strokeStyle = COL.dark; c.stroke();
     c.lineWidth = lw; c.strokeStyle = col; c.stroke();
   }
+  // The curve u v = p in the square (two branches), drawn on the surface; edge: width of a dark border (0: none).
+  function hyperbola(c, mp, L, p, col, lw, edge) {
+    const a = Math.abs(p);
+    if (!(a > 1e-6 && a < 1)) return;
+    for (const sg of [1, -1]) {
+      c.beginPath();
+      for (let k = 0; k <= 120; k++) {
+        const u = sg * a * Math.pow(1 / a, k / 120), v = p / u, s = mp(u, v, L.ival(u, v));
+        if (k) c.lineTo(s[0], s[1]); else c.moveTo(s[0], s[1]);
+      }
+      if (edge) { c.lineWidth = lw + edge; c.strokeStyle = COL.dark; c.stroke(); }
+      c.lineWidth = lw; c.strokeStyle = col; c.stroke();
+    }
+  }
   function overlay(c, mp) {
     const L = S.L;
     c.lineJoin = 'round'; c.lineCap = 'round';
@@ -443,13 +473,19 @@
         c.lineWidth = 3.4; c.strokeStyle = COL.dark; c.stroke();
         c.lineWidth = 2; c.strokeStyle = COL.pop; c.stroke();
       }
-      if (S.mode === 'sgd') F.mins.forEach((q) => { const s = mp(q[0], q[1], L.ival(q[0], q[1])); ring(c, s[0], s[1], 6.5, COL.pop, 1.8); });
-      else if (F.point) { const s = mp(F.point[0], F.point[1], L.ival(F.point[0], F.point[1])); disc(c, s[0], s[1], 3.8, COL.pop); }
-      else if (F.mins.length) { const q = F.mins[0], s = mp(q[0], q[1], L.ival(q[0], q[1])); ring(c, s[0], s[1], 8, COL.pop, 2.2); }
-    } else {
-      // All the points where the gradient vanishes; smaller circles when there are many of them.
-      const cp = L.crit || [], rr = cp.length > 80 ? 2.4 : cp.length > 30 ? 3.8 : 5.5;
-      for (const q of cp) { const s = mp(q[0], q[1], q[2]); ring(c, s[0], s[1], rr, COL.pop, rr > 3 ? 1.6 : 1.2); }
+      // Global minimizers of R: white dots as in the first GIF, white circles in SGD mode as in the second.
+      for (const p of F.points) {
+        const s = mp(p[0], p[1], L.ival(p[0], p[1]));
+        if (S.mode === 'sgd') ring(c, s[0], s[1], 6.5, COL.pop, 1.8); else disc(c, s[0], s[1], 3.8, COL.pop);
+      }
+    } else if (L.land) {
+      // White: the minima of R; blue: those of R_n (for the linear network, the curves where they lie).
+      const C = S.LC;
+      if (C.curve) { hyperbola(c, mp, L, C.rcurve, COL.pop, 2.6, 1.4); hyperbola(c, mp, L, L.ncurve, COL.emp, 1.6, 0); }
+      else {
+        for (const q of C.rmin) { const s = mp(q[0], q[1], L.ival(q[0], q[1])); ring(c, s[0], s[1], 6.5, COL.pop, 1.8); }
+        for (const q of L.nmin) { const s = mp(q[0], q[1], L.ival(q[0], q[1])); cross(c, s[0], s[1], 4.8, COL.emp, 1.9); }
+      }
     }
     for (const p of S.parts) {
       c.strokeStyle = p.col; c.globalAlpha = p.multi ? 0.7 : 0.95; c.lineWidth = p.multi ? 1.2 : 1.6;
@@ -480,64 +516,66 @@
 
   /* --------------------------------------------- concentration (conc mode) */
 
-  // Signed counts of the R nested data sets, for every n of NS: cc[d][i][c] = (number of s = +1) - (number of
-  // s = -1) among the first NS[i] data points of set d that picked wave c. So
-  // J_n = J + SIGMA_W sum_c (cc[d][i][c] / n) cos(k_c . theta + phase_c).
-  function concCounts() {
-    const r = rng(S.dseed * 7919 + 5), out = [];
-    for (let d = 0; d < R; d++) {
-      const cnt = new Int32Array(KW), fr = [];
-      let n0 = 0;
-      for (const n of NS) {
-        for (let i = n0; i < n; i++) { const x = Math.floor(r() * 2 * KW); if (x < KW) cnt[x]++; else cnt[x - KW]--; }
-        n0 = n;
-        fr.push(Int32Array.from(cnt));
-      }
-      out.push(fr);
-    }
-    return out;
+  // The SETS nested data sets, each with its own random stream; their points are drawn when first needed.
+  function concSets() {
+    return Array.from({ length: SETS }, (_, d) => ({ r: rng(S.dseed * 7919 + 5 + 104729 * d), n: 0, A: new Float64Array(KW), B: new Float64Array(KW), fr: [] }));
   }
-  // Each cross is the global minimizer of J_n for one data set; the surface shown is J, which does not move.
-  function concCompute() {
-    const F = S.F, i = NS.indexOf(S.nm.conc), n = NS[i], T = F.CT, N = CGRID, cw = F.cw;
-    S.cloud = S.cc.map((fr) => {
-      const w = Array.from(fr[i], (D) => (SIGMA_W * D) / n), G = Float64Array.from(F.JC);
-      for (let c = 0; c < KW; c++) {
-        const wc = w[c], o = c * N;
-        if (!wc) continue;
-        for (let j = 0; j < N; j++) {
-          const cvj = T.cv[o + j], svj = T.sv[o + j], row = j * N;
-          for (let ii = 0; ii < N; ii++) G[row + ii] += wc * (T.cu[o + ii] * cvj - T.su[o + ii] * svj);
-        }
+  // Sums of data set D for the sample size NS[i]: A[c] and B[c] add up cos psi and sin psi over its first n points
+  // that picked wave c, so that R_n = R + (SIGMA_W / n) sum_c (A[c] cos(k_c . theta) - B[c] sin(k_c . theta)).
+  function sumsAt(D, i) {
+    while (D.fr.length <= i) {
+      const n = NS[D.fr.length];
+      for (; D.n < n; D.n++) { const c = Math.floor(D.r() * KW), p = TAU * D.r(); D.A[c] += Math.cos(p); D.B[c] += Math.sin(p); }
+      D.fr.push([Float64Array.from(D.A), Float64Array.from(D.B)]);
+    }
+    return D.fr[i];
+  }
+  // Global minimizer of R_n = R + sum_c (a_c cos(k_c . theta) + b_c sin(k_c . theta)), a_c = s A[c], b_c = -s B[c].
+  function concMin(F, A, B, s) {
+    const N = CGRID, T = F.CT, cw = F.cw, G = Float64Array.from(F.JC), P = new Float64Array(N), Q = new Float64Array(N);
+    const a = Float64Array.from(A, (x) => s * x), b = Float64Array.from(B, (x) => -s * x);
+    for (let c = 0; c < KW; c++) {
+      // a cos(x + y) + b sin(x + y) = (a cos x + b sin x) cos y + (b cos x - a sin x) sin y, with x = kx u, y = ky v.
+      const o = c * N, ac = a[c], bc = b[c];
+      for (let i = 0; i < N; i++) { const cu = T.cu[o + i], su = T.su[o + i]; P[i] = ac * cu + bc * su; Q[i] = bc * cu - ac * su; }
+      for (let j = 0; j < N; j++) {
+        const cvj = T.cv[o + j], svj = T.sv[o + j], row = j * N;
+        for (let i = 0; i < N; i++) G[row + i] += P[i] * cvj + Q[i] * svj;
       }
-      const f = (u, v) => { let s = F.J(u, v); for (let c = 0; c < KW; c++) if (w[c]) s += w[c] * Math.cos(cw[c][0] * u + cw[c][1] * v + cw[c][2]); return s; };
-      const g = (u, v) => {
-        const gr = jGrad(F, u, v);
-        for (let c = 0; c < KW; c++) if (w[c]) { const s = -w[c] * Math.sin(cw[c][0] * u + cw[c][1] * v + cw[c][2]); gr[0] += s * cw[c][0]; gr[1] += s * cw[c][1]; }
-        return gr;
-      };
-      return globalMin(G, N, f, g);
-    });
+    }
+    const f = (u, v) => { let x = F.J(u, v); for (let c = 0; c < KW; c++) { const t = cw[c][0] * u + cw[c][1] * v; x += a[c] * Math.cos(t) + b[c] * Math.sin(t); } return x; };
+    return globalMin(f, G, N);
+  }
+  // Each cross is the global minimizer of R_n for one data set; the surface shown is R, which does not move.
+  // The crosses of each n are kept until the data or R change.
+  function concCompute() {
+    const F = S.F, i = NS.indexOf(S.nm.conc), n = NS[i], cc = S.cc;
+    if (cc.F !== F) { cc.F = F; cc.frames = []; }
+    if (!cc.frames[i]) cc.frames[i] = cc.sets.map((D) => { const AB = sumsAt(D, i); return concMin(F, AB[0], AB[1], SIGMA_W / n); });
+    S.cloud = cc.frames[i];
     if (S.L && S.L.G === F.JG) draw(); else setSurface(F.JG, F.JM, F.lo, F.hi);
-    const ds = S.cloud.map((q) => distSet(F, q)).sort((x, y) => x - y);
-    status(`n = ${n.toLocaleString('en-US')}. Median distance from a cross to the white set: ${ds[Math.floor(ds.length / 2)].toFixed(3)}.`);
+    const ds = S.cloud.map((q) => distSet(F, q)).sort((x, y) => x - y), m = ds.length;
+    const med = m % 2 ? ds[(m - 1) / 2] : (ds[m / 2 - 1] + ds[m / 2]) / 2, mean = ds.reduce((s, x) => s + x, 0) / m;
+    status(`Distance from argmin Rₙ to argmin R over the ${m} samples: median ${med.toFixed(3)}, mean ${mean.toFixed(3)}.`);
   }
   function stopPlay() {
     if (S.playTimer) clearTimeout(S.playTimer);
     S.playTimer = 0; S.playing = false;
     playBtn.textContent = 'Play';
   }
-  // Play: n = 10, 20, 50, ..., 50000, about one second each, as in the first GIF of the talk.
+  // Play (Concentration and Landscape modes): n = 10, 20, 50, ..., 50000, about one second each, as in the GIFs of
+  // the talk.
   function togglePlay() {
     if (S.playing) { stopPlay(); return; }
+    const m = S.mode;
     let i = -1;
     S.playing = true;
     playBtn.textContent = 'Pause';
     const next = () => {
-      if (!S.playing || S.mode !== 'conc') return;
+      if (!S.playing || S.mode !== m) return;
       i++;
-      S.nm.conc = NS[i]; nIn.value = i; showN();
-      concCompute();
+      S.nm[m] = NS[i]; nIn.value = i; showN();
+      if (m === 'conc') concCompute(); else landCompute();
       if (i < NS.length - 1) S.playTimer = setTimeout(next, 1100); else stopPlay();
     };
     next();
@@ -557,20 +595,31 @@
     }
     S.coef = { a, b, ma, mb };
   }
+  // The surface shown is R, as in the first GIF; the runs go down R_n.
   function sgdBuild() {
     sgdCoef();
-    const c = S.coef;
-    setSurface(jnGrid(S.F, GRID, c.ma, c.mb), jnGrid(S.F, MESH, c.ma, c.mb), S.F.lo, S.F.hi);
+    const F = S.F;
+    if (!(S.L && S.L.G === F.JG)) setSurface(F.JG, F.JM, F.lo, F.hi);
     sgdRun();
   }
   function mkSGD(u, v) {
     const f = S.L.ival(u, v);
     return { sgd: true, u, v, t: 0, done: false, multi: false, f, col: COL.emp, shape: 0, tr: [[u, v, f]], r: rng((Math.random() * 4294967296) >>> 0) };
   }
-  function sgdRun() {
-    S.parts = [];
-    for (let k = 0; k < RUNS; k++) S.parts.push(mkSGD(1.7 * Math.random() - 0.85, 1.7 * Math.random() - 0.85));
-    status('Running stochastic gradient descent on Jₙ…');
+  // Starting points of the runs, at least 0.5 apart. As in the SGD GIF of the talk they stay the same when n, the
+  // data or R change; "Run again" draws new ones.
+  function newStarts() {
+    const st = [];
+    for (let t = 0; st.length < RUNS && t < 1000; t++) {
+      const u = 1.7 * Math.random() - 0.85, v = 1.7 * Math.random() - 0.85;
+      if (st.every((p) => Math.hypot(p[0] - u, p[1] - v) > 0.5)) st.push([u, v]);
+    }
+    return st;
+  }
+  function sgdRun(fresh) {
+    if (fresh || !S.starts) S.starts = newStarts();
+    S.parts = S.starts.map((p) => mkSGD(p[0], p[1]));
+    status('Running stochastic gradient descent on Rₙ…');
     go();
   }
   // theta <- theta - gamma_t grad l(theta, Z_i), i uniform in {1, ..., n}, gamma_t = gamma_0 / (1 + t/30)
@@ -586,51 +635,56 @@
     if (p.t >= SGD_T) p.done = true;
   }
   function sgdReport() {
-    const near = S.parts.filter((p) => distMins(S.F, [p.u, p.v]) < 0.1).length;
-    status(`${S.parts.length} runs on Jₙ with n = ${S.nm.sgd}: ${near} ended within 0.1 of a minimizer of J.`);
+    const near = S.parts.filter((p) => distSet(S.F, [p.u, p.v]) < 0.1).length;
+    status(`${near} of the ${S.parts.length} runs ended within 0.1 of argmin R.`);
   }
 
-  /* ------------------------------------------- optimizers of the "land" mode */
+  /* ------------------------------------- landscape mode: R_n for each n */
 
-  function mk(type,u,v,multi){const f=S.L.val(u,v);return{type,u,v,mu:0,mv:0,su:0,sv:0,t:0,still:0,done:false,multi,f,col:[COL.emp,COL.pop,COL.green][type],shape:type,tr:[[u,v,f]]};}
-  function step(p){const L=S.L,r=L.grad(p.u,p.v),gu=r[1],gv=r[2];let du,dv;p.t++;
-  if(p.type===0){const lr=S.mult*L.lrG;du=-lr*gu;dv=-lr*gv;}else if(p.type===1){const lr=S.mult*L.lrG*L.momK;p.mu=0.9*p.mu+gu;p.mv=0.9*p.mv+gv;du=-lr*p.mu;dv=-lr*p.mv;}
-  else{const lr=S.mult*L.lrA,b1=1-Math.pow(0.9,p.t),b2=1-Math.pow(0.999,p.t);p.mu=0.9*p.mu+0.1*gu;p.mv=0.9*p.mv+0.1*gv;p.su=0.999*p.su+0.001*gu*gu;p.sv=0.999*p.sv+0.001*gv*gv;du=-lr*p.mu/b1/(Math.sqrt(p.su/b2)+1e-8);dv=-lr*p.mv/b1/(Math.sqrt(p.sv/b2)+1e-8);}
-  const n=Math.hypot(du,dv);if(n>0.06){du*=0.06/n;dv*=0.06/n;}const nu=Math.max(-1,Math.min(1,p.u+du)),nv=Math.max(-1,Math.min(1,p.v+dv));if(nu!==p.u+du)p.mu=0;if(nv!==p.v+dv)p.mv=0;
-  const mv=Math.hypot(nu-p.u,nv-p.v);p.u=nu;p.v=nv;const eu=(p.u<=-1&&gu>0)||(p.u>=1&&gu<0)?0:gu,ev=(p.v<=-1&&gv>0)||(p.v>=1&&gv<0)?0:gv;
-  p.still=mv<1e-4&&Math.hypot(eu,ev)<2e-3?p.still+1:0;if(p.still>25||p.t>=L.maxT)p.done=true;p.f=L.val(p.u,p.v);p.tr.push([p.u,p.v,p.f]);}
-  function trio(u,v){if(!S.L)return;S.multiRun=false;S.parts=[0,1,2].map(t=>mk(t,u,v,false));status(S.L.note);go();}
-  function many(){if(!S.L)return;S.multiRun=true;S.parts=[];for(let k=0;k<25;k++)S.parts.push(mk(0,2*Math.random()-1,2*Math.random()-1,true));status('Running gradient descent from 25 random points…');go();}
+  // Counts of each pool point among the first NS[i] draws of one i.i.d. sequence from the pool (nested samples,
+  // drawn when first needed).
+  function landCounts(i) {
+    const D = S.lc;
+    while (D.fr.length <= i) {
+      const n = NS[D.fr.length];
+      for (; D.n < n; D.n++) D.cnt[Math.floor(D.r() * POOL)]++;
+      D.fr.push(Int32Array.from(D.cnt));
+    }
+    return D.fr[i];
+  }
+  // One frame: the surface is R_n, with the colours and heights of R; blue marks its minima, white those of R.
+  function landCompute() {
+    const C = S.LC;
+    if (!C || !C.tf || S.mode !== 'land') return;
+    const i = NS.indexOf(S.nm.land), n = NS[i], w = Float64Array.from(landCounts(i), (x) => x / n), [G, MG] = landGrids(C, w);
+    const ip = (u, v) => interp(G, C.N, u, v);
+    S.L = { land: true, N: C.N, G, M: C.M, MG, Hz: C.Hz, tf: C.tf, marks: [], val: ip, ival: ip };
+    if (C.curve) S.L.ncurve = C.curve(w); else S.L.nmin = landGlobal(C, G, landRisk(C, w));
+    prep();
+    // Hausdorff distance between argmin R_n and argmin R, in the parameter space. For the linear network these are
+    // the curves a b = c_n and a b = c, farthest apart at their vertices: sqrt(2) |sqrt(c_n) - sqrt(c)|.
+    const d = C.curve ? Math.SQRT2 * C.box * Math.abs(Math.sqrt(Math.abs(S.L.ncurve)) - Math.sqrt(Math.abs(C.rcurve))) : C.scale * hausdorff(S.L.nmin, C.rmin);
+    status(`${NOTE[C.key]} Hausdorff distance between argmin Rₙ and argmin R: ${d >= 0.001 ? d.toFixed(3) : d.toPrecision(2)}.`);
+  }
 
   /* ------------------------------------------------------------- animation */
 
   function go(){if(!S.raf)S.raf=requestAnimationFrame(tick);}
   function tick() {
     S.raf = 0;
-    const L = S.L;
-    if (!L) return;
-    const sgd = S.mode === 'sgd', spf = sgd ? 25 : S.multiRun ? L.spfM : L.spf;
+    if (!S.L || S.mode !== 'sgd') return;
     let act = false;
     for (const p of S.parts) {
-      for (let k = 0; k < spf && !p.done; k++) (sgd ? sgdStep : step)(p);
+      for (let k = 0; k < 25 && !p.done; k++) sgdStep(p);
       if (!p.done) act = true;
     }
     draw();
     if (act) S.raf = requestAnimationFrame(tick);
-    else finish();
-  }
-  function finish() {
-    if (!S.parts.length || !S.L) return;
-    if (S.mode === 'sgd') { sgdReport(); return; }
-    if (!S.multiRun) { status(S.L.note); return; }
-    const c = [];
-    for (const p of S.parts) if (!c.some((q) => Math.hypot(q.u - p.u, q.v - p.v) < 0.03)) c.push(p);
-    status(`25 gradient-descent runs ended in ${c.length} different minim${c.length === 1 ? 'um' : 'a'}.`);
+    else if (S.parts.length) sgdReport();
   }
   function stop() {
     if (S.raf) { cancelAnimationFrame(S.raf); S.raf = 0; }
     S.parts = [];
-    S.multiRun = false;
   }
 
   /* ----------------------------------------------------------- building */
@@ -642,27 +696,23 @@
     if (S.mode !== 'land') {
       const kind = S.fk[S.mode];
       if (!S.F || S.F.kind !== kind || S.F.seed !== S.fseed) S.F = makeField(kind, S.fseed);
-      if (S.mode === 'conc') { if (!S.cc) S.cc = concCounts(); S.parts = []; concCompute(); }
+      if (S.mode === 'conc') { if (!S.cc) S.cc = { sets: concSets(), F: null, frames: [] }; S.parts = []; concCompute(); }
       else sgdBuild();
       return;
     }
+    // Landscape mode: the case (its pool, the loss of each pool point on the grids, R) is built once.
     const k = S.key;
-    let L;
-    if (k === 'nn3' || k === 'nnr') {
-      status('Training 3 small networks in your browser… 0%');
-      const nn = await getNN(id);
-      if (id !== S.build) return;
-      L = await nnLand(nn, id, k === 'nn3');
-    } else if (k === 'field') L = anaLand(field(S.fieldSeed), 0.45);
-    else { const [lo, hi, f] = FN[k], m = (hi - lo) / 2, c = (hi + lo) / 2; L = anaLand((u, v) => f(c + m * u, c + m * v), 0.5); }
-    if (id !== S.build || S.mode !== 'land') return;
-    L.marks = [];
-    L.crit = critPoints(L);
-    L.note = `${NOTE[k]} White circles: the ${L.crit.length} points where the gradient is zero.`;
-    S.L = L;
-    prep();
-    status(L.note);
-    if (S.landFirst) { S.landFirst = false; trio(-0.2, -0.2); }
+    if (!S.LC || S.LC.key !== k) {
+      let C;
+      if (k === 'nn') {
+        if (!S.nnc) { status('Training 3 small networks in your browser… 0%'); const c = await nnCase(id); if (id !== S.build) return; S.nnc = c; }
+        C = S.nnc;
+      } else C = pairCase(k);
+      if (!C.T) { const t = await landTables(C, id); if (id !== S.build) return; Object.assign(C, t); landRef(C); }
+      S.LC = C;
+    }
+    if (!S.lc) S.lc = { r: rng(S.dseed * 7919 + 77), n: 0, cnt: new Int32Array(POOL), fr: [] };
+    landCompute();
   }
   const showN = () => { nOut.textContent = 'n = ' + NS[+nIn.value]; };
   function setMode(m) {
@@ -671,8 +721,13 @@
     root.querySelectorAll('[data-modes]').forEach((el) => { el.hidden = !el.dataset.modes.split(' ').includes(m); });
     leadEl.innerHTML = LEAD[m];
     typeset(leadEl);
-    if (m !== 'land') { fieldSel.value = S.fk[m]; nIn.max = m === 'conc' ? NS.length - 1 : NS_SGD; nIn.value = NS.indexOf(S.nm[m]); showN(); }
-    mapCv.style.cursor = m === 'conc' ? 'default' : 'crosshair';
+    if (m !== 'land') {
+      // Each mode lists its default population risk first: the first GIF's in Concentration, the random field in SGD.
+      for (const v of m === 'sgd' ? ['field', 'circle', 'points'] : ['circle', 'points', 'field']) fieldSel.appendChild(fieldSel.querySelector(`option[value="${v}"]`));
+      fieldSel.value = S.fk[m];
+    }
+    nIn.max = m === 'sgd' ? NS_SGD : NS.length - 1; nIn.value = NS.indexOf(S.nm[m]); showN();
+    mapCv.style.cursor = m === 'sgd' ? 'crosshair' : 'default';
     build();
   }
 
@@ -685,20 +740,16 @@
     S.nm[S.mode] = NS[+nIn.value];
     showN();
     stopPlay();
-    if (S.mode === 'conc') concCompute(); else if (S.mode === 'sgd') { stop(); sgdBuild(); }
+    if (S.mode === 'conc') concCompute(); else if (S.mode === 'sgd') { stop(); sgdBuild(); } else landCompute();
   });
   playBtn.addEventListener('click', togglePlay);
-  $('lx-run').addEventListener('click', () => { if (S.mode === 'sgd') sgdRun(); });
-  $('lx-data').addEventListener('click', () => { S.dseed++; S.cc = null; build(); });
+  $('lx-run').addEventListener('click', () => { if (S.mode === 'sgd') sgdRun(true); });
+  $('lx-data').addEventListener('click', () => { S.dseed++; S.cc = null; S.lc = null; build(); });
   $('lx-new').addEventListener('click', () => { S.fseed++; build(); });
-  $('lx-seed').addEventListener('click', () => { if (S.key === 'nn3') S.nnSeed++; else if (S.key === 'nnr') S.dirSeed++; else S.fieldSeed++; build(); });
-  $('lx-one').addEventListener('click', () => trio(1.8 * Math.random() - 0.9, 1.8 * Math.random() - 0.9));
-  $('lx-many').addEventListener('click', many);
   landSel.addEventListener('change', () => { S.key = landSel.value; build(); });
 
   function startAt(u, v) {
-    if (S.mode === 'sgd' && S.L) { S.parts.push(mkSGD(u, v)); status('Running stochastic gradient descent on Jₙ…'); go(); }
-    else if (S.mode === 'land') trio(u, v);
+    if (S.mode === 'sgd' && S.L) { S.parts.push(mkSGD(u, v)); status('Running stochastic gradient descent on Rₙ…'); go(); }
   }
   mapCv.addEventListener('click', (e) => {
     const r = mapCv.getBoundingClientRect();
